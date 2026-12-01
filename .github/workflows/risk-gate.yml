@@ -38,6 +38,7 @@ jobs:
           extensions: pdo_mysql, pdo_sqlite
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
   gate:
