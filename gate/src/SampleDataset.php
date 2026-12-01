@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Gate;
+namespace RiskGate;
 
 use App\Ads\Campaign;
 use App\Pricing\Offer;

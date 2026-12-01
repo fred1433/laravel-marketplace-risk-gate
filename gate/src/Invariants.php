@@ -1,8 +1,6 @@
 <?php
 
-namespace App\Gate;
-
-use App\Inbound\InboundStatus;
+namespace RiskGate;
 
 /**
  * Business assertions checked on the proposed code's output, on every change,
@@ -64,7 +62,7 @@ final class Invariants
 
         return self::check(
             self::PRICING,
-            'Repricer floor at or above the minimum price, every day of the calendar',
+            'Repricer floor at or above the minimum price, at every moment of the calendar',
             count($limits->minimumPriceCents),
             'sample offers',
             $violations,
@@ -100,7 +98,7 @@ final class Invariants
 
         return self::check(
             self::ADS,
-            'Daily budget within the campaign cap, every day of the calendar',
+            'Daily budget within the campaign cap, at every moment of the calendar',
             count($limits->dailyCapCents),
             'sample campaigns',
             $violations,
@@ -131,7 +129,7 @@ final class Invariants
                 $problems[] = "{$scenario['plans_without_operation']} plans with no matching operation";
             }
             if (array_key_exists('status_after_submit', $scenario)
-                && $scenario['status_after_submit'] !== InboundStatus::NEEDS_VERIFICATION) {
+                && $scenario['status_after_submit'] !== 'needs_verification') {
                 $problems[] = "status after a lost answer was {$scenario['status_after_submit']}, expected needs_verification";
             }
 
@@ -152,16 +150,18 @@ final class Invariants
 
     /**
      * A setting with no matching row in the dataset is a setting the gate cannot
-     * judge: that is a failure, not a quiet pass.
+     * judge: that is a failure, not a quiet pass. Seasons are collected over
+     * every moment of the calendar, not only the first.
      */
     public static function coverage(array $settings, Limits $limits): array
     {
         $violations = [];
         $checked = 0;
-        foreach ($settings['pricing.season_floor_percent'] ?? [] as $season) {
+        // season => first moment of the calendar where the settings name it
+        foreach ($settings['pricing.season_floor_percent'] ?? [] as $season => $firstSeen) {
             $checked++;
-            if (($limits->offersPerSeason[$season] ?? 0) === 0) {
-                $violations[] = ['setting' => 'pricing.season_floor_percent', 'key' => $season, 'offers_in_dataset' => 0];
+            if (($limits->offersPerSeason[(string) $season] ?? 0) === 0) {
+                $violations[] = ['setting' => 'pricing.season_floor_percent', 'key' => (string) $season, 'first_seen' => $firstSeen, 'offers_in_dataset' => 0];
             }
         }
 

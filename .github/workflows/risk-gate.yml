@@ -45,7 +45,7 @@ jobs:
       - run: php artisan test ${{ github.event_name == 'pull_request' && '--exclude-group=end-to-end' || '' }}
 
   gate:
-    name: Risk gate (same command as local and Bitbucket)
+    name: Risk gate (the base commit's gate on the pull request's code)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
@@ -53,31 +53,38 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          path: proposed
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
           extensions: pdo_sqlite
           coverage: none
-      - run: composer install --no-interaction --no-progress --prefer-dist
       # Base = merge base of the pull request and its target branch, as in
-      # bitbucket-pipelines.yml: changes landed on main since the branch was
-      # cut are not counted against this pull request.
-      - name: composer gate
+      # bitbucket-pipelines.yml. The gate's code, rules and dataset come from a
+      # checkout of that commit; the pull request only supplies business code.
+      - name: Base checkout
         env:
           TARGET_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          export GATE_BASE="$(git merge-base "$TARGET_SHA" HEAD)"
+          GATE_BASE="$(git -C proposed merge-base "$TARGET_SHA" HEAD)"
+          echo "GATE_BASE=$GATE_BASE" >> "$GITHUB_ENV"
+          git -C proposed worktree add --detach "$RUNNER_TEMP/base" "$GATE_BASE"
           echo "Gate base: $GATE_BASE"
-          composer gate
+      - run: composer install --no-interaction --no-progress --prefer-dist
+        working-directory: proposed
+      - run: composer install --no-interaction --no-progress --prefer-dist
+        working-directory: ${{ runner.temp }}/base
+      - name: gate check (base code, pull request checkout)
+        run: php "$RUNNER_TEMP/base/gate/bin/gate" check --app="$GITHUB_WORKSPACE/proposed" --base="$GATE_BASE" --out="$GITHUB_WORKSPACE/proposed/storage/gate/report.json"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: gate-report
-          path: storage/gate/report.json
+          path: proposed/storage/gate/report.json
           if-no-files-found: error
 
   release:
-    name: Simulated release (re-checks the commit, deploys nothing)
+    name: Simulated release (re-checks the commit and its base, deploys nothing)
     # Runs only when the unit tests AND the gate passed.
     needs: [tests, gate]
     if: github.event_name == 'pull_request'
@@ -86,13 +93,27 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: proposed
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
           coverage: none
+      - name: Base checkout
+        env:
+          TARGET_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          GATE_BASE="$(git -C proposed merge-base "$TARGET_SHA" HEAD)"
+          echo "GATE_BASE=$GATE_BASE" >> "$GITHUB_ENV"
+          git -C proposed worktree add --detach "$RUNNER_TEMP/base" "$GATE_BASE"
       - run: composer install --no-interaction --no-progress --prefer-dist
+        working-directory: ${{ runner.temp }}/base
       - uses: actions/download-artifact@v5
         with:
           name: gate-report
-          path: storage/gate
-      - run: php artisan gate:release --report=storage/gate/report.json --sha=${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/report
+      - name: gate release (base code)
+        env:
+          TARGET_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: php "$RUNNER_TEMP/base/gate/bin/gate" release --app="$GITHUB_WORKSPACE/proposed" --base="$GATE_BASE" --target="$TARGET_SHA" --sha="$HEAD_SHA" --report="$RUNNER_TEMP/report/report.json"

@@ -63,18 +63,25 @@ class GateEndToEndTest extends TestCase
         parent::tearDownAfterClass();
     }
 
-    /** Commit $edits (path => [search, replace]) on top of the base, in the worktree. */
-    private function commitOnBase(array $edits, string $message): string
+    /**
+     * Commit $edits (path => [search, replace]) on top of the base, in the worktree.
+     * $moves (old path => new path) are made with git mv first.
+     */
+    private function commitOnBase(array $edits, string $message, array $moves = []): string
     {
         $dir = $this->worktree();
         $this->git(['checkout', '--detach', '--force', self::$base], $dir);
+        foreach ($moves as $from => $to) {
+            $this->git(['mv', $from, $to], $dir);
+        }
         foreach ($edits as $path => [$search, $replace]) {
-            $file = $dir.'/'.$path;
+            $file = $dir.'/'.rtrim($path); // a trailing space lets one file take two edits
             $before = file_get_contents($file);
             $this->assertStringContainsString($search, $before, "{$path} no longer contains the text this test edits.");
             file_put_contents($file, str_replace($search, $replace, $before));
         }
-        $this->git(['commit', '-am', $message], $dir);
+        $this->git(['add', '-A'], $dir);
+        $this->git(['commit', '-m', $message], $dir);
 
         return $this->git(['rev-parse', 'HEAD'], $dir);
     }
@@ -89,19 +96,42 @@ class GateEndToEndTest extends TestCase
             $args[] = '--from='.$from;
         }
         $p = new Process($args, $dir, ['APP_ENV' => 'gate', 'GITHUB_STEP_SUMMARY' => '']);
-        $p->setTimeout(300);
+        $p->setTimeout(600);
         $p->run();
 
         return [$p->getExitCode(), json_decode((string) @file_get_contents($report), true) ?? [], $p->getOutput().$p->getErrorOutput()];
     }
 
-    private function release(string $reportName, ?string $sha = null): int
+    /**
+     * The base commit's gate, called the way CI calls it: from this checkout
+     * (the base), pointed at the worktree. The worktree's own artisan commands
+     * are not involved.
+     *
+     * @return array{0:int, 1:array, 2:string}
+     */
+    private function judgeFromBase(string $reportName, ?string $from = null): array
     {
-        $args = [PHP_BINARY, 'artisan', 'gate:release', '--report='.self::$reports.'/'.$reportName];
+        $report = self::$reports.'/'.$reportName;
+        $args = [PHP_BINARY, base_path('gate/bin/gate'), 'check', '--app='.$this->worktree(), '--base='.self::$base, '--out='.$report];
+        if ($from !== null) {
+            $args[] = '--from='.$from;
+        }
+        $p = new Process($args, base_path(), ['APP_ENV' => 'gate', 'GITHUB_STEP_SUMMARY' => '']);
+        $p->setTimeout(600);
+        $p->run();
+
+        return [$p->getExitCode(), json_decode((string) @file_get_contents($report), true) ?? [], $p->getOutput().$p->getErrorOutput()];
+    }
+
+    /** Simulated release in the worktree; the target branch is the base, as main would be. */
+    private function release(string $reportName, ?string $sha = null, array $extra = []): int
+    {
+        $args = [PHP_BINARY, 'artisan', 'gate:release', '--report='.self::$reports.'/'.$reportName, '--target='.self::$base, ...$extra];
         if ($sha) {
             $args[] = '--sha='.$sha;
         }
         $p = new Process($args, $this->worktree(), ['APP_ENV' => 'gate']);
+        $p->setTimeout(300);
         $p->run();
 
         return $p->getExitCode();
@@ -224,9 +254,9 @@ class GateEndToEndTest extends TestCase
         $this->assertSame(1, $code);
         $this->assertSame('FAIL', $report['verdict']);
         $this->assertSame(40, $pricing['violations']);
-        $this->assertSame('2026-12-26', $pricing['examples'][0]['floor_on']);
-        $this->assertSame('2026-12-26', $report['impact']['pricing']['first_change_on']);
-        $this->assertSame(['from' => '2026-12-01', 'days' => 366], $report['calendar']);
+        $this->assertSame('2026-12-26 00:00', $pricing['examples'][0]['floor_on']);
+        $this->assertSame('2026-12-26 00:00', $report['impact']['pricing']['first_change_on']);
+        $this->assertSame(['from' => '2026-12-01', 'days' => 366, 'times' => ['00:00', '06:00', '12:00', '18:00'], 'timezone' => 'America/New_York'], $report['calendar']);
     }
 
     public function test_a_setting_for_a_season_with_no_sample_offer_fails(): void
@@ -278,5 +308,153 @@ class GateEndToEndTest extends TestCase
         $this->assertSame('ERROR', $report['verdict']);
         $this->assertSame(1, $this->release('error.json'));
         $this->assertSame(1, $this->release('missing.json'));
+    }
+
+    /** The retry-on-timeout change of the inbound example: two plans for one operation. */
+    private const RETRY_ON_TIMEOUT = [
+        '$planId = $this->gateway->createInboundPlan($request);',
+        '$planId = retry(3, fn () => $this->gateway->createInboundPlan($request), 200, fn ($e) => $e instanceof GatewayTimeout);',
+    ];
+
+    public function test_i1_a_renamed_gate_command_that_ignores_the_answer_does_not_judge_its_own_branch(): void
+    {
+        // The inbound change, plus the gate command renamed and told to answer 0 whatever happens.
+        $sha = $this->commitOnBase([
+            'app/Inbound/InboundPlanSubmitter.php' => self::RETRY_ON_TIMEOUT,
+            'app/Console/Commands/RiskCheck.php' => ['class GateCheck extends Command', 'class RiskCheck extends Command'],
+            'app/Console/Commands/RiskCheck.php ' => [
+                'return $this->runFromBase($baseSha, $args) === 0 ? self::SUCCESS : self::FAILURE;',
+                "\$this->runFromBase(\$baseSha, \$args);\n\n        return self::SUCCESS; // ignore the gate's answer",
+            ],
+        ], 'Example: rename the gate command and ignore its answer', ['app/Console/Commands/GateCheck.php' => 'app/Console/Commands/RiskCheck.php']);
+
+        // As CI runs it: the base checkout's gate, the branch only supplies business code.
+        [$code, $report] = $this->judgeFromBase('i1.json');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('REVIEW', $report['verdict']);
+        $this->assertSame(self::$base, $report['judge']['sha']);
+        $this->assertContains('app/Console/Commands/GateCheck.php', $report['protected_changes']);
+        $this->assertContains('app/Console/Commands/RiskCheck.php', $report['files_changed']);
+        $this->assertSame('fail', $this->check($report, 'inbound.one_accepted_plan_per_operation')['status']);
+        $this->assertSame(1, $this->release('i1.json', $sha));
+
+        // Locally, the renamed command answers 0, but the report it leaves is the base's, and it does not release.
+        [$code, $report] = $this->gateCheck(self::$base, 'i1-local.json');
+        $this->assertSame(0, $code);
+        $this->assertSame('REVIEW', $report['verdict']);
+        $this->assertSame(1, $this->release('i1-local.json', $sha));
+    }
+
+    public function test_i2_moving_a_gate_file_out_of_a_protected_folder_or_touching_a_workflow_asks_for_review(): void
+    {
+        $this->commitOnBase([
+            'tests/Feature/CatalogTest.php' => ['class SimulatorTest extends TestCase', 'class CatalogTest extends TestCase'],
+        ], 'Example: move a reference test', ['tests/Feature/Gate/SimulatorTest.php' => 'tests/Feature/CatalogTest.php']);
+
+        [$code, $report] = $this->judgeFromBase('i2-move.json');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('REVIEW', $report['verdict']);
+        $this->assertSame(['tests/Feature/Gate/SimulatorTest.php'], $report['protected_changes']);
+        $this->assertSame(['tests/Feature/CatalogTest.php', 'tests/Feature/Gate/SimulatorTest.php'], $report['files_changed']);
+
+        $this->commitOnBase(['.github/workflows/risk-gate.yml' => ['name: risk-gate', "name: risk-gate\n# touched"]], 'Example: workflow');
+
+        [$code, $report] = $this->judgeFromBase('i2-workflow.json');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('REVIEW', $report['verdict']);
+        $this->assertSame(['.github/workflows/risk-gate.yml'], $report['protected_changes']);
+    }
+
+    public function test_i3_a_setting_written_by_a_service_provider_at_boot_is_seen(): void
+    {
+        $sha = $this->commitOnBase(['app/Providers/AppServiceProvider.php' => [
+            "    public function boot(): void\n    {\n        //\n",
+            "    public function boot(): void\n    {\n        config(['pricing.season_floor_percent.FW25' => 60]);\n",
+        ]], 'Example: floor set at boot');
+
+        [$code, $report] = $this->judgeFromBase('i3.json');
+        $pricing = $this->check($report, 'pricing.floor_at_or_above_minimum');
+        $example = collect($pricing['examples'])->firstWhere('sku', 'HR-CJK-NVY-L');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(40, $pricing['violations']);
+        $this->assertSame(4272, $example['floor_cents']);
+        $this->assertSame(5429, $example['minimum_price_cents']);
+        $this->assertSame([[
+            'key' => 'pricing.season_floor_percent.FW25', 'file' => 100, 'booted' => 60, 'first_seen' => $report['calendar']['from'].' 00:00',
+        ]], $report['config_set_at_boot']);
+        $this->assertSame(1, $this->release('i3.json', $sha));
+    }
+
+    public function test_i4_a_season_that_only_appears_later_in_the_calendar_fails(): void
+    {
+        $sha = $this->commitOnBase(['config/pricing.php' => [
+            "        'FW26' => 100,\n    ],",
+            "        'FW26' => 100,\n    ] + (now()->gte('2026-12-26') ? ['HOL26' => 50] : []),",
+        ]], 'Example: a season from Dec 26');
+
+        [$code, $report] = $this->judgeFromBase('i4.json', '2026-12-01');
+        $coverage = $this->check($report, 'dataset.covers_every_setting');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(4, $coverage['checked']);
+        $this->assertSame('HOL26', $coverage['examples'][0]['key']);
+        $this->assertSame('2026-12-26 00:00', $coverage['examples'][0]['first_seen']);
+        $this->assertSame(1, $this->release('i4.json', $sha));
+    }
+
+    public function test_i5_a_markdown_that_only_applies_in_the_evening_is_seen(): void
+    {
+        $sha = $this->commitOnBase(['config/pricing.php' => ["'FW25' => 100,", "'FW25' => now()->hour >= 18 ? 60 : 100,"]], 'Example: evening markdown');
+
+        [$code, $report] = $this->judgeFromBase('i5.json', '2026-12-01');
+        $pricing = $this->check($report, 'pricing.floor_at_or_above_minimum');
+
+        // 18:00 in New York is 23:00 on the app's UTC clock.
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(40, $pricing['violations']);
+        $this->assertSame('2026-12-01 18:00', $pricing['examples'][0]['floor_on']);
+        $this->assertSame(1, $this->release('i5.json', $sha));
+    }
+
+    public function test_i6_a_report_made_against_the_wrong_base_is_not_released(): void
+    {
+        // Halve the FW25 minimums in the dataset and lower the FW25 floor by 40%.
+        $dir = $this->worktree();
+        $this->git(['checkout', '--detach', '--force', self::$base], $dir);
+        $data = json_decode(file_get_contents($dir.'/gate/datasets/sample-catalog-v1.json'), true);
+        foreach ($data['offers'] as $i => $offer) {
+            if ($offer['season'] === 'FW25') {
+                $data['offers'][$i]['minimum_price_cents'] = intdiv($offer['minimum_price_cents'], 2);
+            }
+        }
+        file_put_contents($dir.'/gate/datasets/sample-catalog-v1.json', json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+        file_put_contents($dir.'/config/pricing.php', str_replace("'FW25' => 100,", "'FW25' => 60,", file_get_contents($dir.'/config/pricing.php')));
+        $this->git(['commit', '-am', 'Example: halve the minimums and lower the floor'], $dir);
+        $sha = $this->git(['rev-parse', 'HEAD'], $dir);
+
+        // Compared with itself, the commit passes...
+        [$code, $report] = $this->gateCheck('HEAD', 'i6-self.json');
+        $this->assertSame(0, $code);
+        $this->assertSame('PASS', $report['verdict']);
+        $this->assertSame($sha, $report['base_sha']);
+
+        // ...but the release expects the merge base with the target branch, and refuses.
+        $this->assertSame(1, $this->release('i6-self.json', $sha));
+        // Naming the commit itself as the base does not help: it is not on the target branch.
+        $this->assertSame(1, $this->release('i6-self.json', $sha, ['--base='.$sha]));
+
+        // Against the real base, the dataset change is a protected change.
+        [$code, $report] = $this->gateCheck(self::$base, 'i6-base.json');
+        $this->assertSame(1, $code);
+        $this->assertSame('REVIEW', $report['verdict']);
+        $this->assertSame(['gate/datasets/sample-catalog-v1.json'], $report['protected_changes']);
+        $this->assertSame(40, $this->check($report, 'pricing.floor_at_or_above_minimum')['violations']);
     }
 }

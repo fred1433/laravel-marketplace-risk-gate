@@ -1,8 +1,6 @@
 <?php
 
-namespace App\Gate;
-
-use App\Support\Percent;
+namespace RiskGate;
 
 /**
  * What the proposed code would send differently from the base code, on the
@@ -72,7 +70,7 @@ final class Impact
                 'floor_before_cents' => $before,
                 'floor_after_cents' => $after,
                 'minimum_price_cents' => $limits->minimumPriceCents[$sku] ?? null,
-                'change_bp' => Percent::changeInBasisPoints($before, $after),
+                'change_bp' => self::changeInBasisPoints($before, $after),
             ];
         }
         usort($changed, fn ($a, $b) => $a['change_bp'] <=> $b['change_bp'] ?: strcmp($a['sku'], $b['sku']));
@@ -111,7 +109,7 @@ final class Impact
                 'budget_before_cents' => $before,
                 'budget_after_cents' => $after,
                 'daily_cap_cents' => $limits->dailyCapCents[$id] ?? null,
-                'change_bp' => Percent::changeInBasisPoints($before, $after),
+                'change_bp' => self::changeInBasisPoints($before, $after),
             ];
         }
         usort($changed, fn ($a, $b) => $b['change_bp'] <=> $a['change_bp'] ?: strcmp($a['id'], $b['id']));
@@ -159,5 +157,18 @@ final class Impact
     private static function plans(array $scenario): array
     {
         return array_map(fn ($op) => $op['accepted_plans'], $scenario['operations']);
+    }
+
+    /** Change from $before to $after in basis points (-4000 means -40.00%), rounded half away from zero. */
+    public static function changeInBasisPoints(int $before, int $after): int
+    {
+        if ($before === 0) {
+            return 0;
+        }
+        $delta = ($after - $before) * 10000;
+
+        return $delta >= 0
+            ? intdiv($delta + intdiv($before, 2), $before)
+            : -intdiv(-$delta + intdiv($before, 2), $before);
     }
 }

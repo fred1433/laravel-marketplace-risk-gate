@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Gate;
+namespace RiskGate;
 
 use App\Inbound\InboundOperationPlanner;
 use App\Inbound\InboundPlanSubmitter;

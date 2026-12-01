@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Gate;
 
-use App\Gate\Invariants;
-use App\Gate\Limits;
+use RiskGate\Invariants;
+use RiskGate\Limits;
 use PHPUnit\Framework\TestCase;
 
 class InvariantsTest extends TestCase
@@ -95,13 +95,15 @@ class InvariantsTest extends TestCase
 
     public function test_a_season_setting_with_no_offer_in_the_dataset_fails(): void
     {
-        $settings = ['pricing.season_floor_percent' => ['FW25', 'FW27']];
+        // season => first moment the settings name it
+        $settings = ['pricing.season_floor_percent' => ['FW25' => '2026-12-01 00:00', 'FW27' => '2026-12-26 00:00']];
 
         $check = Invariants::coverage($settings, $this->limits(seasons: ['FW25' => 20]));
 
         $this->assertSame('fail', $check['status']);
         $this->assertSame('FW27', $check['examples'][0]['key']);
-        $this->assertSame('pass', Invariants::coverage(['pricing.season_floor_percent' => ['FW25']], $this->limits(seasons: ['FW25' => 20]))['status']);
+        $this->assertSame('2026-12-26 00:00', $check['examples'][0]['first_seen']);
+        $this->assertSame('pass', Invariants::coverage(['pricing.season_floor_percent' => ['FW25' => '2026-12-01 00:00']], $this->limits(seasons: ['FW25' => 20]))['status']);
     }
 
     private function scenario(array $plans, array $expected, array $extra = []): array

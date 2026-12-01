@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Gate;
+namespace RiskGate;
 
 /**
  * Sorts changed files. Sensitive areas only add a review note; protected

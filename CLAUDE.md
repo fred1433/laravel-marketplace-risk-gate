@@ -20,14 +20,15 @@ real marketplace adapter and no credential anywhere.
 - A floor price must stay at or above the offer's minimum price. A deep
   markdown is fine if it respects the minimum.
 - A daily budget must stay within the campaign's daily cap.
-- The gate takes minimum prices and caps from the base commit's dataset, not
-  from `Offer` or `Campaign`: moving a limit in the business code does not
-  move the check.
+- The gate runs from a checkout of the base commit: its code, rules and
+  dataset come from there, and it takes minimum prices and caps from the base
+  dataset, not from `Offer` or `Campaign`. Moving a limit in the business
+  code, or in a service provider, does not move the check.
 - An inbound plan request goes out once per operation. Claim the operation
   before sending; when the answer is lost, mark it `needs_verification` and let
   `inbound:reconcile` settle it. Never resend blindly, never retry a timeout.
-- Do not edit the gate itself: `config/gate.php`, `gate/`, `app/Gate/`,
-  `tests/*/Gate/`, the pipelines, `.claude/`, `composer.*`. Those need a separate
+- Do not edit the gate itself: `config/gate.php`, `gate/`, the `gate:*`
+  commands, `tests/*/Gate/`, the pipelines, `.claude/`, `composer.*`. Those need a separate
   review by a person. Say in the pull request what you would change.
 
 ## Before you finish

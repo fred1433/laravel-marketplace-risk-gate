@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Gate;
 
-use App\Gate\ChangeClassifier;
+use RiskGate\ChangeClassifier;
 use PHPUnit\Framework\TestCase;
 
 class ChangeClassifierTest extends TestCase

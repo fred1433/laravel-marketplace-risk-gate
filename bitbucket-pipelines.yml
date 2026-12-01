@@ -1,6 +1,6 @@
 # Bitbucket Pipelines version of .github/workflows/risk-gate.yml.
 # Provided, NOT executed: this repository lives on GitHub, where GitHub Actions
-# runs the same `composer gate` command.
+# runs the same gate/bin/gate commands from a checkout of the base commit.
 #
 # A red pipeline does not block a merge by itself. Atlassian: "To prevent users
 # from merging, upgrade to Premium and select Prevent a merge with unresolved
@@ -38,7 +38,7 @@ definitions:
           - cp .env.example .env && php artisan key:generate
           - DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=gate_test DB_USERNAME=root DB_PASSWORD=root DB_URL= php artisan test
     - step: &gate-pr
-        name: Risk gate (same command as local and GitHub Actions)
+        name: Risk gate (the base commit's gate on the pull request's code)
         caches: [composer-home]
         script:
           - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
@@ -47,14 +47,17 @@ definitions:
           - git fetch origin "$BITBUCKET_PR_DESTINATION_BRANCH"
           - export GATE_BASE="$(git merge-base HEAD "origin/$BITBUCKET_PR_DESTINATION_BRANCH")"
           - test -n "$GATE_BASE" && echo "Gate base: $GATE_BASE"
-          - composer gate
+          # The gate's code, rules and dataset come from a checkout of the base.
+          - git worktree add --detach /tmp/gate-base "$GATE_BASE"
+          - (cd /tmp/gate-base && composer install --no-interaction --no-progress --prefer-dist)
+          - php /tmp/gate-base/gate/bin/gate check --app="$PWD" --base="$GATE_BASE" --out=storage/gate/report.json
           # Same step: a pull-request pipeline may build a merge of source and
           # destination, so the release check compares with what is checked out here.
-          - php artisan gate:release --report=storage/gate/report.json --sha="$(git rev-parse HEAD)"
+          - php /tmp/gate-base/gate/bin/gate release --app="$PWD" --base="$GATE_BASE" --target="origin/$BITBUCKET_PR_DESTINATION_BRANCH" --sha="$(git rev-parse HEAD)" --report=storage/gate/report.json
         artifacts:
           - storage/gate/report.json
     - step: &gate-tag
-        name: Risk gate against the previous release tag
+        name: Risk gate against the previous release tag, then the release check
         caches: [composer-home]
         script:
           - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
@@ -62,17 +65,14 @@ definitions:
           - composer install --no-interaction --no-progress --prefer-dist
           - export GATE_BASE="$(git describe --tags --abbrev=0 --match 'release-*' "$BITBUCKET_COMMIT^" 2>/dev/null || git rev-parse "$BITBUCKET_COMMIT^")"
           - test -n "$GATE_BASE" && echo "Gate base: $GATE_BASE"
-          - composer gate
+          - git worktree add --detach /tmp/gate-base "$GATE_BASE"
+          - (cd /tmp/gate-base && composer install --no-interaction --no-progress --prefer-dist)
+          - php /tmp/gate-base/gate/bin/gate check --app="$PWD" --base="$GATE_BASE" --out=storage/gate/report.json
+          # Simulated release: refuses unless the report is a PASS for this commit
+          # against this base, made by the base's own gate code.
+          - php /tmp/gate-base/gate/bin/gate release --app="$PWD" --base="$GATE_BASE" --target="$BITBUCKET_COMMIT" --sha="$BITBUCKET_COMMIT" --report=storage/gate/report.json
         artifacts:
           - storage/gate/report.json
-    - step: &release
-        name: Simulated release (re-checks the commit)
-        caches: [composer-home]
-        script:
-          - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
-          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-          - composer install --no-interaction --no-progress --prefer-dist
-          - php artisan gate:release --report=storage/gate/report.json --sha="$BITBUCKET_COMMIT"
 
 pipelines:
   pull-requests:
@@ -83,8 +83,7 @@ pipelines:
     'release-*':
       - step: *tests
       - step: *gate-tag
-      - step: *release
       - step:
           name: Deploy (placeholder)
           script:
-            - echo "Your deploy command goes here. It only runs after the release check above passed."
+            - echo "Your deploy command goes here. It only runs after the gate and release check above passed."

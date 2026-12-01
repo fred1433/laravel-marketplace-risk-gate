@@ -1,0 +1,89 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * The risk gate's own entry point. CI runs it from a checkout of the base
+ * commit, pointed at the proposed checkout:
+ *
+ *   php <base checkout>/gate/bin/gate check   --app=<proposed checkout> --base=<sha> [--from=YYYY-MM-DD] [--out=report.json]
+ *   php <base checkout>/gate/bin/gate release --app=<proposed checkout> --base=<sha> --target=<branch or sha> [--sha=<commit>] [--report=report.json]
+ *   php <checkout>/gate/bin/gate simulate     --app=<checkout> [--dataset=...] [--from=...] [--out=...]
+ *
+ * Locally, `php artisan gate:check` and `php artisan gate:release` make the
+ * base checkout (a temporary git worktree) and call this file inside it.
+ */
+
+$gateRoot = dirname(__DIR__, 2);
+require __DIR__.'/preload.php';
+
+$command = $argv[1] ?? '';
+$options = [];
+foreach (array_slice($argv, 2) as $arg) {
+    if (preg_match('/^--([a-z-]+)=(.*)$/s', $arg, $m)) {
+        $options[$m[1]] = $m[2];
+    } else {
+        fwrite(STDERR, "Unknown argument: {$arg}\n");
+        exit(2);
+    }
+}
+$appDir = realpath($options['app'] ?? '') ?: null;
+if ($appDir === null) {
+    fwrite(STDERR, "--app=<checkout> is required and must exist.\n");
+    exit(2);
+}
+
+switch ($command) {
+    case 'simulate':
+        // Runs inside the checkout under test: its own vendor and business code,
+        // this file's copy of the simulator (preloaded above).
+        // Throwaway database and no cached config, whatever the calling shell set.
+        $cacheDir = sys_get_temp_dir().'/risk-gate-'.getmypid();
+        foreach (RiskGate\Judge::dryRunEnv($cacheDir) as $key => $value) {
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $_SERVER[$key] = $value;
+        }
+        require $appDir.'/vendor/autoload.php';
+        $dataset = $options['dataset'] ?? $gateRoot.'/'.RiskGate\Judge::config($gateRoot)['dataset'];
+        $from = $options['from'] ?? null;
+        if ($from !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            fwrite(STDERR, "--from must be a date, YYYY-MM-DD: {$from}\n");
+            exit(1);
+        }
+        $output = (new RiskGate\Simulator($appDir))->run($dataset, $from);
+        $json = json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        isset($options['out']) ? file_put_contents($options['out'], $json) : print($json."\n");
+        exit(0);
+
+    case 'check':
+        require $gateRoot.'/vendor/autoload.php';
+        if (! isset($options['base'])) {
+            fwrite(STDERR, "--base=<commit> is required.\n");
+            exit(2);
+        }
+        exit(RiskGate\Judge::check(
+            $gateRoot,
+            $appDir,
+            $options['base'],
+            $options['from'] ?? (new DateTimeImmutable('now', new DateTimeZone(RiskGate\Simulator::TIMEZONE)))->format('Y-m-d'),
+            $options['out'] ?? $appDir.'/storage/gate/report.json',
+        ));
+
+    case 'release':
+        require $gateRoot.'/vendor/autoload.php';
+        if (! isset($options['base'], $options['target'])) {
+            fwrite(STDERR, "--base=<expected base> and --target=<branch or sha> are required.\n");
+            exit(2);
+        }
+        exit(RiskGate\Judge::release(
+            $gateRoot,
+            $appDir,
+            $options['base'],
+            $options['target'],
+            $options['sha'] ?? null,
+            $options['report'] ?? $appDir.'/storage/gate/report.json',
+        ));
+
+    default:
+        fwrite(STDERR, "Usage: gate/bin/gate check|release|simulate --app=<checkout> ...\n");
+        exit(2);
+}

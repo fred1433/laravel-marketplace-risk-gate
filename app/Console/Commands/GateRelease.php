@@ -2,60 +2,63 @@
 
 namespace App\Console\Commands;
 
-use App\Gate\Git;
-use App\Gate\ReleaseGuard;
-use App\Gate\SampleDataset;
+use App\Console\Commands\Concerns\RunsGateFromBase;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Simulated release step: nothing is deployed. It re-checks that the commit
- * about to ship is the one the gate validated.
+ * Simulated release step: nothing is deployed. The base commit's own release
+ * check re-verifies that the commit about to ship is the one the gate
+ * validated, against the expected base. GATE_BASE is deliberately not read
+ * here: the expected base is the merge base with the target branch, or the
+ * one CI passes with --base, and it must be on the target branch.
  */
 class GateRelease extends Command
 {
+    use RunsGateFromBase;
+
     protected $signature = 'gate:release
         {--report= : Gate report (default: storage/gate/report.json)}
-        {--sha= : Commit about to be released (default: HEAD)}';
+        {--sha= : Commit about to be released (default: HEAD)}
+        {--base= : Expected base (default: merge base of HEAD and the target)}
+        {--target= : Target branch (default: main, then origin/main)}';
 
-    protected $description = 'Simulated release: refuse any commit without a passing gate report made for it';
+    protected $description = 'Simulated release: refuse any commit without a passing gate report made for it against the expected base';
 
     public function handle(): int
     {
-        $path = $this->option('report') ?: storage_path('gate/report.json');
-        $report = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+        $report = $this->option('report') ?: storage_path('gate/report.json');
 
         try {
-            $head = (new Git(base_path()))->commit('HEAD');
+            $target = $this->option('target') ?: $this->firstExisting(['main', 'origin/main']);
+            $expected = $this->option('base')
+                ? $this->commitOf($this->option('base'))
+                : $this->git(['merge-base', 'HEAD', $target]);
         } catch (Throwable $e) {
             $this->error('Release refused: '.$e->getMessage());
 
             return self::FAILURE;
         }
 
-        $sha = $this->option('sha') ?: $head;
-        if ($sha !== $head) {
-            $this->error('Release refused: the checked-out commit is '.substr($head, 0, 12).', not '.substr($sha, 0, 12).'.');
-
-            return self::FAILURE;
+        $args = ['release', '--app='.base_path(), '--base='.$expected, '--target='.$target, '--report='.$report];
+        if ($sha = $this->option('sha')) {
+            $args[] = '--sha='.$sha;
         }
 
-        $result = ReleaseGuard::verify(
-            is_array($report) ? $report : null,
-            $sha,
-            (string) config('gate.rules_version'),
-            hash_file('sha256', SampleDataset::defaultPath()) ?: '',
-        );
+        return $this->runFromBase($expected, $args) === 0 ? self::SUCCESS : self::FAILURE;
+    }
 
-        if (! $result['allowed']) {
-            $this->error('Release refused for '.substr($sha, 0, 12).': '.$result['reason']);
+    private function firstExisting(array $refs): string
+    {
+        foreach ($refs as $ref) {
+            try {
+                $this->commitOf($ref);
 
-            return self::FAILURE;
+                return $ref;
+            } catch (Throwable) {
+            }
         }
 
-        $this->info('Release allowed for '.substr($sha, 0, 12).': '.$result['reason']);
-        $this->line('Simulated release: nothing is deployed by this demo.');
-
-        return self::SUCCESS;
+        throw new \RuntimeException('No target branch: '.implode(' or ', $refs).' does not exist here.');
     }
 }

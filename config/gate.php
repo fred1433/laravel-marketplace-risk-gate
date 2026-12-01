@@ -6,7 +6,7 @@
 return [
 
     // Written into every report. The release check refuses a report made under another version.
-    'rules_version' => '1.1.0',
+    'rules_version' => '2.0.0',
 
     // The fictional catalog every run uses, base and proposed code alike.
     'dataset' => 'gate/datasets/sample-catalog-v1.json',
@@ -24,13 +24,15 @@ return [
     ],
 
     // Changing these changes the gate itself: separate review required, the run is red.
+    // Changed files are listed without rename detection: a file moved out of
+    // one of these paths still shows under its old name.
     'protected_paths' => [
         'config/gate.php',
         'gate/',
-        'app/Gate/',
         'app/Console/Commands/GateCheck.php',
         'app/Console/Commands/GateSimulate.php',
         'app/Console/Commands/GateRelease.php',
+        'app/Console/Commands/Concerns/RunsGateFromBase.php',
         'tests/Unit/Gate/',
         'tests/Feature/Gate/',
         '.github/workflows/',
