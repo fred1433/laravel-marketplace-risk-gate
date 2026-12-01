@@ -146,14 +146,25 @@ class InboundPlanSubmitterTest extends TestCase
         $this->assertSame(InboundStatus::SENDING, $this->operation('need-3')->status);
     }
 
-    public function test_a_refusal_before_acceptance_goes_back_to_pending(): void
+    public function test_a_refusal_before_acceptance_is_retried_and_sent_once(): void
     {
         $this->need(3, 'HR-RCT-OAT-L', 96);
         (new InboundOperationPlanner)->createForDate('2026-11-01');
         $gateway = (new SimulatedInboundGateway)->rejectNext(1);
+
+        $this->assertSame(['need-3' => InboundStatus::SENT], (new InboundPlanSubmitter($gateway))->submitPending('worker-a'));
+        $this->assertSame(1, SimulatedInboundGateway::acceptedCount('need-3'));
+    }
+
+    public function test_three_refusals_put_the_operation_back_to_pending(): void
+    {
+        $this->need(3, 'HR-RCT-OAT-L', 96);
+        (new InboundOperationPlanner)->createForDate('2026-11-01');
+        $gateway = (new SimulatedInboundGateway)->rejectNext(3);
         $submitter = new InboundPlanSubmitter($gateway);
 
         $this->assertSame(['need-3' => 'rejected'], $submitter->submitPending('worker-a'));
+        $this->assertSame(0, SimulatedInboundGateway::acceptedCount('need-3'));
         $this->assertSame(['need-3' => InboundStatus::SENT], $submitter->submitPending('worker-a'));
         $this->assertSame(1, SimulatedInboundGateway::acceptedCount('need-3'));
     }
