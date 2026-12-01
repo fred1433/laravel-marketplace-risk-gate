@@ -10,7 +10,7 @@ class OffersPageTest extends TestCase
     {
         $this->get('/offers')
             ->assertOk()
-            ->assertSee('Floor price')
+            ->assertSee('Repricer floor')
             ->assertSee('HR-CJK-NVY-M');
     }
 }
