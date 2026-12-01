@@ -187,6 +187,7 @@ git worktree add --detach /tmp/gate-base "$(git merge-base HEAD main)"
 (cd /tmp/gate-base && composer install)
 php /tmp/gate-base/gate/bin/gate check --app="$PWD" --base="$(git merge-base HEAD main)"
 php /tmp/gate-base/gate/bin/gate release --app="$PWD" --base="$(git merge-base HEAD main)" --target=main
+git worktree remove --force /tmp/gate-base
 ```
 
 A dry run takes about 20 seconds on a laptop: 1,464 application boots for
