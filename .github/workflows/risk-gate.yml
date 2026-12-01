@@ -1,0 +1,87 @@
+name: risk-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHPUnit on MariaDB 11.4
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: gate_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_DATABASE: gate_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_URL: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: php artisan test
+
+  gate:
+    name: Risk gate (same command as local and Bitbucket)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: composer gate
+        env:
+          GATE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: composer gate
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: gate-report
+          path: storage/gate/report.json
+          if-no-files-found: error
+
+  release:
+    name: Simulated release (re-checks the commit, deploys nothing)
+    needs: gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - uses: actions/download-artifact@v5
+        with:
+          name: gate-report
+          path: storage/gate
+      - run: php artisan gate:release --report=storage/gate/report.json --sha=${{ github.event.pull_request.head.sha }}

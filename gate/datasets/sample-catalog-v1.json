@@ -1,0 +1,1199 @@
+{
+    "id": "sample-catalog-v1",
+    "fictional": true,
+    "brand": "Hollis Row (fictional)",
+    "currency": "USD",
+    "note": "Invented catalog for the risk gate demo. No real brand, price, campaign or marketplace data.",
+    "offers": [
+        {
+            "sku": "HR-CJK-NVY-S",
+            "style": "Chore jacket",
+            "color": "Navy",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 8500,
+            "minimum_price_cents": 4505
+        },
+        {
+            "sku": "HR-CJK-NVY-M",
+            "style": "Chore jacket",
+            "color": "Navy",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 8900,
+            "minimum_price_cents": 5607
+        },
+        {
+            "sku": "HR-CJK-NVY-L",
+            "style": "Chore jacket",
+            "color": "Navy",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 8900,
+            "minimum_price_cents": 5429
+        },
+        {
+            "sku": "HR-CJK-NVY-XL",
+            "style": "Chore jacket",
+            "color": "Navy",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 9300,
+            "minimum_price_cents": 5580
+        },
+        {
+            "sku": "HR-CJK-NVY-XXL",
+            "style": "Chore jacket",
+            "color": "Navy",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 9700,
+            "minimum_price_cents": 5723
+        },
+        {
+            "sku": "HR-CJK-OLV-S",
+            "style": "Chore jacket",
+            "color": "Olive",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 8500,
+            "minimum_price_cents": 4930
+        },
+        {
+            "sku": "HR-CJK-OLV-M",
+            "style": "Chore jacket",
+            "color": "Olive",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 8900,
+            "minimum_price_cents": 4450
+        },
+        {
+            "sku": "HR-CJK-OLV-L",
+            "style": "Chore jacket",
+            "color": "Olive",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 8900,
+            "minimum_price_cents": 4717
+        },
+        {
+            "sku": "HR-CJK-OLV-XL",
+            "style": "Chore jacket",
+            "color": "Olive",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 9300,
+            "minimum_price_cents": 5673
+        },
+        {
+            "sku": "HR-CJK-OLV-XXL",
+            "style": "Chore jacket",
+            "color": "Olive",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 9700,
+            "minimum_price_cents": 5820
+        },
+        {
+            "sku": "HR-MCD-OAT-S",
+            "style": "Merino cardigan",
+            "color": "Oat",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 7000,
+            "minimum_price_cents": 3500
+        },
+        {
+            "sku": "HR-MCD-OAT-M",
+            "style": "Merino cardigan",
+            "color": "Oat",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 4810
+        },
+        {
+            "sku": "HR-MCD-OAT-L",
+            "style": "Merino cardigan",
+            "color": "Oat",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 3922
+        },
+        {
+            "sku": "HR-MCD-OAT-XL",
+            "style": "Merino cardigan",
+            "color": "Oat",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 5148
+        },
+        {
+            "sku": "HR-MCD-OAT-XXL",
+            "style": "Merino cardigan",
+            "color": "Oat",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 8200,
+            "minimum_price_cents": 5166
+        },
+        {
+            "sku": "HR-MCD-CHR-S",
+            "style": "Merino cardigan",
+            "color": "Charcoal",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 7000,
+            "minimum_price_cents": 4550
+        },
+        {
+            "sku": "HR-MCD-CHR-M",
+            "style": "Merino cardigan",
+            "color": "Charcoal",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 4218
+        },
+        {
+            "sku": "HR-MCD-CHR-L",
+            "style": "Merino cardigan",
+            "color": "Charcoal",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 3774
+        },
+        {
+            "sku": "HR-MCD-CHR-XL",
+            "style": "Merino cardigan",
+            "color": "Charcoal",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 4056
+        },
+        {
+            "sku": "HR-MCD-CHR-XXL",
+            "style": "Merino cardigan",
+            "color": "Charcoal",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 8200,
+            "minimum_price_cents": 4592
+        },
+        {
+            "sku": "HR-CRT-RST-S",
+            "style": "Corduroy trouser",
+            "color": "Rust",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 5800,
+            "minimum_price_cents": 3538
+        },
+        {
+            "sku": "HR-CRT-RST-M",
+            "style": "Corduroy trouser",
+            "color": "Rust",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3224
+        },
+        {
+            "sku": "HR-CRT-RST-L",
+            "style": "Corduroy trouser",
+            "color": "Rust",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3968
+        },
+        {
+            "sku": "HR-CRT-RST-XL",
+            "style": "Corduroy trouser",
+            "color": "Rust",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 6600,
+            "minimum_price_cents": 3828
+        },
+        {
+            "sku": "HR-CRT-RST-XXL",
+            "style": "Corduroy trouser",
+            "color": "Rust",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 7000,
+            "minimum_price_cents": 3920
+        },
+        {
+            "sku": "HR-CRT-BLK-S",
+            "style": "Corduroy trouser",
+            "color": "Black",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 5800,
+            "minimum_price_cents": 2900
+        },
+        {
+            "sku": "HR-CRT-BLK-M",
+            "style": "Corduroy trouser",
+            "color": "Black",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3968
+        },
+        {
+            "sku": "HR-CRT-BLK-L",
+            "style": "Corduroy trouser",
+            "color": "Black",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3596
+        },
+        {
+            "sku": "HR-CRT-BLK-XL",
+            "style": "Corduroy trouser",
+            "color": "Black",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 6600,
+            "minimum_price_cents": 4158
+        },
+        {
+            "sku": "HR-CRT-BLK-XXL",
+            "style": "Corduroy trouser",
+            "color": "Black",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 7000,
+            "minimum_price_cents": 4200
+        },
+        {
+            "sku": "HR-FHZ-STN-S",
+            "style": "Fleece half-zip",
+            "color": "Stone",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 5200,
+            "minimum_price_cents": 3068
+        },
+        {
+            "sku": "HR-FHZ-STN-M",
+            "style": "Fleece half-zip",
+            "color": "Stone",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 3248
+        },
+        {
+            "sku": "HR-FHZ-STN-L",
+            "style": "Fleece half-zip",
+            "color": "Stone",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 2968
+        },
+        {
+            "sku": "HR-FHZ-STN-XL",
+            "style": "Fleece half-zip",
+            "color": "Stone",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 6000,
+            "minimum_price_cents": 3180
+        },
+        {
+            "sku": "HR-FHZ-STN-XXL",
+            "style": "Fleece half-zip",
+            "color": "Stone",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 6400,
+            "minimum_price_cents": 3648
+        },
+        {
+            "sku": "HR-FHZ-FRS-S",
+            "style": "Fleece half-zip",
+            "color": "Forest",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 5200,
+            "minimum_price_cents": 3120
+        },
+        {
+            "sku": "HR-FHZ-FRS-M",
+            "style": "Fleece half-zip",
+            "color": "Forest",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 3584
+        },
+        {
+            "sku": "HR-FHZ-FRS-L",
+            "style": "Fleece half-zip",
+            "color": "Forest",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 3528
+        },
+        {
+            "sku": "HR-FHZ-FRS-XL",
+            "style": "Fleece half-zip",
+            "color": "Forest",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW25",
+            "list_price_cents": 6000,
+            "minimum_price_cents": 3360
+        },
+        {
+            "sku": "HR-FHZ-FRS-XXL",
+            "style": "Fleece half-zip",
+            "color": "Forest",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW25",
+            "list_price_cents": 6400,
+            "minimum_price_cents": 3520
+        },
+        {
+            "sku": "HR-LCS-WHT-S",
+            "style": "Linen camp shirt",
+            "color": "White",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 4400,
+            "minimum_price_cents": 2200
+        },
+        {
+            "sku": "HR-LCS-WHT-M",
+            "style": "Linen camp shirt",
+            "color": "White",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 4800,
+            "minimum_price_cents": 2784
+        },
+        {
+            "sku": "HR-LCS-WHT-L",
+            "style": "Linen camp shirt",
+            "color": "White",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 4800,
+            "minimum_price_cents": 2400
+        },
+        {
+            "sku": "HR-LCS-WHT-XL",
+            "style": "Linen camp shirt",
+            "color": "White",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5200,
+            "minimum_price_cents": 2600
+        },
+        {
+            "sku": "HR-LCS-WHT-XXL",
+            "style": "Linen camp shirt",
+            "color": "White",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 3696
+        },
+        {
+            "sku": "HR-LCS-SKY-S",
+            "style": "Linen camp shirt",
+            "color": "Sky",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 4400,
+            "minimum_price_cents": 2376
+        },
+        {
+            "sku": "HR-LCS-SKY-M",
+            "style": "Linen camp shirt",
+            "color": "Sky",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 4800,
+            "minimum_price_cents": 3024
+        },
+        {
+            "sku": "HR-LCS-SKY-L",
+            "style": "Linen camp shirt",
+            "color": "Sky",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 4800,
+            "minimum_price_cents": 2928
+        },
+        {
+            "sku": "HR-LCS-SKY-XL",
+            "style": "Linen camp shirt",
+            "color": "Sky",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5200,
+            "minimum_price_cents": 3224
+        },
+        {
+            "sku": "HR-LCS-SKY-XXL",
+            "style": "Linen camp shirt",
+            "color": "Sky",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5600,
+            "minimum_price_cents": 3024
+        },
+        {
+            "sku": "HR-RCT-OAT-S",
+            "style": "Rib crew tee",
+            "color": "Oat",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 2000,
+            "minimum_price_cents": 1140
+        },
+        {
+            "sku": "HR-RCT-OAT-M",
+            "style": "Rib crew tee",
+            "color": "Oat",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 2400,
+            "minimum_price_cents": 1512
+        },
+        {
+            "sku": "HR-RCT-OAT-L",
+            "style": "Rib crew tee",
+            "color": "Oat",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 2400,
+            "minimum_price_cents": 1344
+        },
+        {
+            "sku": "HR-RCT-OAT-XL",
+            "style": "Rib crew tee",
+            "color": "Oat",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 2800,
+            "minimum_price_cents": 1568
+        },
+        {
+            "sku": "HR-RCT-OAT-XXL",
+            "style": "Rib crew tee",
+            "color": "Oat",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 3200,
+            "minimum_price_cents": 1888
+        },
+        {
+            "sku": "HR-RCT-BLK-S",
+            "style": "Rib crew tee",
+            "color": "Black",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 2000,
+            "minimum_price_cents": 1240
+        },
+        {
+            "sku": "HR-RCT-BLK-M",
+            "style": "Rib crew tee",
+            "color": "Black",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 2400,
+            "minimum_price_cents": 1296
+        },
+        {
+            "sku": "HR-RCT-BLK-L",
+            "style": "Rib crew tee",
+            "color": "Black",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 2400,
+            "minimum_price_cents": 1416
+        },
+        {
+            "sku": "HR-RCT-BLK-XL",
+            "style": "Rib crew tee",
+            "color": "Black",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 2800,
+            "minimum_price_cents": 1652
+        },
+        {
+            "sku": "HR-RCT-BLK-XXL",
+            "style": "Rib crew tee",
+            "color": "Black",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 3200,
+            "minimum_price_cents": 1824
+        },
+        {
+            "sku": "HR-PCH-KHK-S",
+            "style": "Pleated chino",
+            "color": "Khaki",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5000,
+            "minimum_price_cents": 2550
+        },
+        {
+            "sku": "HR-PCH-KHK-M",
+            "style": "Pleated chino",
+            "color": "Khaki",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5400,
+            "minimum_price_cents": 3510
+        },
+        {
+            "sku": "HR-PCH-KHK-L",
+            "style": "Pleated chino",
+            "color": "Khaki",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5400,
+            "minimum_price_cents": 3510
+        },
+        {
+            "sku": "HR-PCH-KHK-XL",
+            "style": "Pleated chino",
+            "color": "Khaki",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5800,
+            "minimum_price_cents": 2900
+        },
+        {
+            "sku": "HR-PCH-KHK-XXL",
+            "style": "Pleated chino",
+            "color": "Khaki",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3906
+        },
+        {
+            "sku": "HR-PCH-NVY-S",
+            "style": "Pleated chino",
+            "color": "Navy",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5000,
+            "minimum_price_cents": 3100
+        },
+        {
+            "sku": "HR-PCH-NVY-M",
+            "style": "Pleated chino",
+            "color": "Navy",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5400,
+            "minimum_price_cents": 2754
+        },
+        {
+            "sku": "HR-PCH-NVY-L",
+            "style": "Pleated chino",
+            "color": "Navy",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 5400,
+            "minimum_price_cents": 3564
+        },
+        {
+            "sku": "HR-PCH-NVY-XL",
+            "style": "Pleated chino",
+            "color": "Navy",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "SS26",
+            "list_price_cents": 5800,
+            "minimum_price_cents": 3480
+        },
+        {
+            "sku": "HR-PCH-NVY-XXL",
+            "style": "Pleated chino",
+            "color": "Navy",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "SS26",
+            "list_price_cents": 6200,
+            "minimum_price_cents": 3906
+        },
+        {
+            "sku": "HR-DOS-IND-S",
+            "style": "Denim overshirt",
+            "color": "Indigo",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 6400,
+            "minimum_price_cents": 4032
+        },
+        {
+            "sku": "HR-DOS-IND-M",
+            "style": "Denim overshirt",
+            "color": "Indigo",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 6800,
+            "minimum_price_cents": 4216
+        },
+        {
+            "sku": "HR-DOS-IND-L",
+            "style": "Denim overshirt",
+            "color": "Indigo",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 6800,
+            "minimum_price_cents": 4352
+        },
+        {
+            "sku": "HR-DOS-IND-XL",
+            "style": "Denim overshirt",
+            "color": "Indigo",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 7200,
+            "minimum_price_cents": 4392
+        },
+        {
+            "sku": "HR-DOS-IND-XXL",
+            "style": "Denim overshirt",
+            "color": "Indigo",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 7600,
+            "minimum_price_cents": 3800
+        },
+        {
+            "sku": "HR-DOS-ECR-S",
+            "style": "Denim overshirt",
+            "color": "Ecru",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 6400,
+            "minimum_price_cents": 3840
+        },
+        {
+            "sku": "HR-DOS-ECR-M",
+            "style": "Denim overshirt",
+            "color": "Ecru",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 6800,
+            "minimum_price_cents": 4352
+        },
+        {
+            "sku": "HR-DOS-ECR-L",
+            "style": "Denim overshirt",
+            "color": "Ecru",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 6800,
+            "minimum_price_cents": 3604
+        },
+        {
+            "sku": "HR-DOS-ECR-XL",
+            "style": "Denim overshirt",
+            "color": "Ecru",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 7200,
+            "minimum_price_cents": 4464
+        },
+        {
+            "sku": "HR-DOS-ECR-XXL",
+            "style": "Denim overshirt",
+            "color": "Ecru",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 7600,
+            "minimum_price_cents": 4180
+        },
+        {
+            "sku": "HR-QVT-BLK-S",
+            "style": "Quilted vest",
+            "color": "Black",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 4588
+        },
+        {
+            "sku": "HR-QVT-BLK-M",
+            "style": "Quilted vest",
+            "color": "Black",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 3900
+        },
+        {
+            "sku": "HR-QVT-BLK-L",
+            "style": "Quilted vest",
+            "color": "Black",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 4836
+        },
+        {
+            "sku": "HR-QVT-BLK-XL",
+            "style": "Quilted vest",
+            "color": "Black",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 8200,
+            "minimum_price_cents": 4756
+        },
+        {
+            "sku": "HR-QVT-BLK-XXL",
+            "style": "Quilted vest",
+            "color": "Black",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 8600,
+            "minimum_price_cents": 5590
+        },
+        {
+            "sku": "HR-QVT-OLV-S",
+            "style": "Quilted vest",
+            "color": "Olive",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 7400,
+            "minimum_price_cents": 4366
+        },
+        {
+            "sku": "HR-QVT-OLV-M",
+            "style": "Quilted vest",
+            "color": "Olive",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 4212
+        },
+        {
+            "sku": "HR-QVT-OLV-L",
+            "style": "Quilted vest",
+            "color": "Olive",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 7800,
+            "minimum_price_cents": 4290
+        },
+        {
+            "sku": "HR-QVT-OLV-XL",
+            "style": "Quilted vest",
+            "color": "Olive",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 8200,
+            "minimum_price_cents": 4100
+        },
+        {
+            "sku": "HR-QVT-OLV-XXL",
+            "style": "Quilted vest",
+            "color": "Olive",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 8600,
+            "minimum_price_cents": 5332
+        },
+        {
+            "sku": "HR-WBN-RST-S",
+            "style": "Wool beanie",
+            "color": "Rust",
+            "size": "S",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 1800,
+            "minimum_price_cents": 1008
+        },
+        {
+            "sku": "HR-WBN-RST-M",
+            "style": "Wool beanie",
+            "color": "Rust",
+            "size": "M",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 2200,
+            "minimum_price_cents": 1452
+        },
+        {
+            "sku": "HR-WBN-RST-L",
+            "style": "Wool beanie",
+            "color": "Rust",
+            "size": "L",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 2200,
+            "minimum_price_cents": 1100
+        },
+        {
+            "sku": "HR-WBN-RST-XL",
+            "style": "Wool beanie",
+            "color": "Rust",
+            "size": "XL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 2600,
+            "minimum_price_cents": 1404
+        },
+        {
+            "sku": "HR-WBN-RST-XXL",
+            "style": "Wool beanie",
+            "color": "Rust",
+            "size": "XXL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 3000,
+            "minimum_price_cents": 1620
+        },
+        {
+            "sku": "HR-WBN-GRY-S",
+            "style": "Wool beanie",
+            "color": "Grey",
+            "size": "S",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 1800,
+            "minimum_price_cents": 936
+        },
+        {
+            "sku": "HR-WBN-GRY-M",
+            "style": "Wool beanie",
+            "color": "Grey",
+            "size": "M",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 2200,
+            "minimum_price_cents": 1320
+        },
+        {
+            "sku": "HR-WBN-GRY-L",
+            "style": "Wool beanie",
+            "color": "Grey",
+            "size": "L",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 2200,
+            "minimum_price_cents": 1122
+        },
+        {
+            "sku": "HR-WBN-GRY-XL",
+            "style": "Wool beanie",
+            "color": "Grey",
+            "size": "XL",
+            "marketplace": "Amazon US",
+            "season": "FW26",
+            "list_price_cents": 2600,
+            "minimum_price_cents": 1326
+        },
+        {
+            "sku": "HR-WBN-GRY-XXL",
+            "style": "Wool beanie",
+            "color": "Grey",
+            "size": "XXL",
+            "marketplace": "Walmart US",
+            "season": "FW26",
+            "list_price_cents": 3000,
+            "minimum_price_cents": 1710
+        }
+    ],
+    "campaigns": [
+        {
+            "id": "CMP-001",
+            "name": "Chore jacket, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 11500,
+            "daily_cap_cents": 17250
+        },
+        {
+            "id": "CMP-002",
+            "name": "Chore jacket, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 7000,
+            "daily_cap_cents": 10500
+        },
+        {
+            "id": "CMP-003",
+            "name": "Merino cardigan, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 5500,
+            "daily_cap_cents": 8250
+        },
+        {
+            "id": "CMP-004",
+            "name": "Merino cardigan, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 6000,
+            "daily_cap_cents": 9000
+        },
+        {
+            "id": "CMP-005",
+            "name": "Corduroy trouser, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 11500,
+            "daily_cap_cents": 17250
+        },
+        {
+            "id": "CMP-006",
+            "name": "Corduroy trouser, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 7000,
+            "daily_cap_cents": 10500
+        },
+        {
+            "id": "CMP-007",
+            "name": "Fleece half-zip, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 6500,
+            "daily_cap_cents": 9750
+        },
+        {
+            "id": "CMP-008",
+            "name": "Fleece half-zip, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 5000,
+            "daily_cap_cents": 7500
+        },
+        {
+            "id": "CMP-009",
+            "name": "Linen camp shirt, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 4500,
+            "daily_cap_cents": 6750
+        },
+        {
+            "id": "CMP-010",
+            "name": "Linen camp shirt, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 6000,
+            "daily_cap_cents": 9000
+        },
+        {
+            "id": "CMP-011",
+            "name": "Rib crew tee, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 2500,
+            "daily_cap_cents": 3750
+        },
+        {
+            "id": "CMP-012",
+            "name": "Rib crew tee, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 13000,
+            "daily_cap_cents": 19500
+        },
+        {
+            "id": "CMP-013",
+            "name": "Pleated chino, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 5500,
+            "daily_cap_cents": 8250
+        },
+        {
+            "id": "CMP-014",
+            "name": "Pleated chino, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 7000,
+            "daily_cap_cents": 10500
+        },
+        {
+            "id": "CMP-015",
+            "name": "Denim overshirt, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 9500,
+            "daily_cap_cents": 14250
+        },
+        {
+            "id": "CMP-016",
+            "name": "Denim overshirt, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 15000,
+            "daily_cap_cents": 22500
+        },
+        {
+            "id": "CMP-017",
+            "name": "Quilted vest, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 12500,
+            "daily_cap_cents": 18750
+        },
+        {
+            "id": "CMP-018",
+            "name": "Quilted vest, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 4000,
+            "daily_cap_cents": 6000
+        },
+        {
+            "id": "CMP-019",
+            "name": "Wool beanie, exact match",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 8500,
+            "daily_cap_cents": 12750
+        },
+        {
+            "id": "CMP-020",
+            "name": "Wool beanie, broad match",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 12000,
+            "daily_cap_cents": 18000
+        },
+        {
+            "id": "CMP-021",
+            "name": "Brand defense",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 5500,
+            "daily_cap_cents": 8250
+        },
+        {
+            "id": "CMP-022",
+            "name": "Category, outerwear",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 5000,
+            "daily_cap_cents": 7500
+        },
+        {
+            "id": "CMP-023",
+            "name": "Category, knitwear",
+            "marketplace": "Walmart US",
+            "daily_budget_cents": 13500,
+            "daily_cap_cents": 20250
+        },
+        {
+            "id": "CMP-024",
+            "name": "Retargeting",
+            "marketplace": "Amazon US",
+            "daily_budget_cents": 5000,
+            "daily_cap_cents": 7500
+        }
+    ],
+    "inbound_needs": [
+        {
+            "id": 1,
+            "sku": "HR-CJK-NVY-M",
+            "quantity": 48,
+            "business_date": "2026-11-01"
+        },
+        {
+            "id": 2,
+            "sku": "HR-CJK-NVY-M",
+            "quantity": 24,
+            "business_date": "2026-11-01"
+        },
+        {
+            "id": 3,
+            "sku": "HR-RCT-OAT-L",
+            "quantity": 96,
+            "business_date": "2026-11-01"
+        }
+    ]
+}

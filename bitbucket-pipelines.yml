@@ -1,0 +1,83 @@
+# Bitbucket Pipelines version of .github/workflows/risk-gate.yml.
+# Provided, NOT executed: this repository lives on GitHub, where GitHub Actions
+# runs the same `composer gate` command.
+#
+# A red pipeline does not block a merge by itself. Atlassian: "To prevent users
+# from merging, upgrade to Premium and select Prevent a merge with unresolved
+# merge checks." The tag pipeline below stops a release whatever the plan,
+# because the release step refuses a commit without a passing report for it.
+
+image: php:8.4-cli
+
+clone:
+  depth: full
+
+definitions:
+  services:
+    mariadb:
+      image: mariadb:11.4
+      variables:
+        MARIADB_ROOT_PASSWORD: root
+        MARIADB_DATABASE: gate_test
+  caches:
+    composer-home: ~/.composer/cache
+  steps:
+    - step: &tests
+        name: PHPUnit on MariaDB 11.4
+        services: [mariadb]
+        caches: [composer-home]
+        script:
+          - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+          - docker-php-ext-install pdo_mysql > /dev/null
+          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+          - composer install --no-interaction --no-progress --prefer-dist
+          - DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=gate_test DB_USERNAME=root DB_PASSWORD=root DB_URL= php artisan test
+    - step: &gate-pr
+        name: Risk gate (same command as local and GitHub Actions)
+        caches: [composer-home]
+        script:
+          - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+          - composer install --no-interaction --no-progress --prefer-dist
+          - git fetch origin "$BITBUCKET_PR_DESTINATION_BRANCH"
+          - export GATE_BASE=$(git merge-base HEAD "origin/$BITBUCKET_PR_DESTINATION_BRANCH")
+          - composer gate
+          # Same step: a pull-request pipeline may build a merge of source and
+          # destination, so the release check compares with what is checked out here.
+          - php artisan gate:release --report=storage/gate/report.json --sha="$(git rev-parse HEAD)"
+        artifacts:
+          - storage/gate/report.json
+    - step: &gate-tag
+        name: Risk gate against the previous release tag
+        caches: [composer-home]
+        script:
+          - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+          - composer install --no-interaction --no-progress --prefer-dist
+          - export GATE_BASE=$(git describe --tags --abbrev=0 --match 'release-*' "$BITBUCKET_COMMIT^")
+          - composer gate
+        artifacts:
+          - storage/gate/report.json
+    - step: &release
+        name: Simulated release (re-checks the commit)
+        caches: [composer-home]
+        script:
+          - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+          - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+          - composer install --no-interaction --no-progress --prefer-dist
+          - php artisan gate:release --report=storage/gate/report.json --sha="$BITBUCKET_COMMIT"
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *tests
+      - step: *gate-pr
+  tags:
+    'release-*':
+      - step: *tests
+      - step: *gate-tag
+      - step: *release
+      - step:
+          name: Deploy (placeholder)
+          script:
+            - echo "Your deploy command goes here. It only runs after the release check above passed."
