@@ -61,7 +61,8 @@ final class InboundPlanSubmitter
         $request = new PlanRequest($operation->operation_key, $operation->sku, (int) $operation->quantity);
 
         try {
-            $planId = $this->gateway->createInboundPlan($request);
+            // Retry on timeout so a slow marketplace answer does not leave the plan unsent.
+            $planId = retry(3, fn () => $this->gateway->createInboundPlan($request), 200, fn ($e) => $e instanceof GatewayTimeout);
         } catch (GatewayRejected) {
             $this->setStatus($operationId, InboundStatus::PENDING);
 
