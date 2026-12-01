@@ -3,6 +3,7 @@
 namespace Tests\Feature\Gate;
 
 use App\Gate\Invariants;
+use App\Gate\Limits;
 use App\Gate\SampleDataset;
 use App\Gate\Simulator;
 use App\Support\Percent;
@@ -26,9 +27,14 @@ class SimulatorTest extends TestCase
             'ads.holiday_budget_multiplier' => 1.0,
         ], $config));
 
-        $output = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()));
+        $output = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()), '2026-12-01', 3);
 
-        return collect(Invariants::evaluate($output))->keyBy('id')->all();
+        return collect(Invariants::evaluate($output, $this->limits()))->keyBy('id')->all();
+    }
+
+    private function limits(): Limits
+    {
+        return Limits::fromDatasetFile(SampleDataset::defaultPath());
     }
 
     public function test_the_sample_catalog_passes_with_neutral_settings(): void
@@ -48,25 +54,25 @@ class SimulatorTest extends TestCase
             'pricing.floor_percent_of_list' => 80,
             'pricing.season_floor_percent' => ['FW25' => 100, 'SS26' => 100, 'FW26' => 100],
         ]);
-        $offers = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()))['pricing']['offers'];
+        $offers = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()), '2026-12-01', 1)['pricing']['offers'];
         foreach ($offers as $sku => $offer) {
             if ($offer['season'] === 'FW25') {
-                $offers[$sku]['floor_cents'] = Percent::of($offer['floor_cents'], $percent);
+                $offers[$sku]['floor_cents'] = $offers[$sku]['lowest_floor_cents'] = Percent::of($offer['floor_cents'], $percent);
             }
         }
 
-        return Invariants::pricing($offers);
+        return Invariants::pricing($offers, $this->limits());
     }
 
     private function ads_with_multiplier(float $multiplier): array
     {
         config(['ads.holiday_budget_multiplier' => 1.0]);
-        $campaigns = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()))['ads']['campaigns'];
+        $campaigns = (new Simulator)->run(SampleDataset::load(SampleDataset::defaultPath()), '2026-12-01', 1)['ads']['campaigns'];
         foreach ($campaigns as $id => $campaign) {
-            $campaigns[$id]['daily_budget_cents'] = (int) round($campaign['usual_daily_budget_cents'] * $multiplier);
+            $campaigns[$id]['daily_budget_cents'] = $campaigns[$id]['highest_daily_budget_cents'] = (int) round($campaign['usual_daily_budget_cents'] * $multiplier);
         }
 
-        return Invariants::ads($campaigns);
+        return Invariants::ads($campaigns, $this->limits());
     }
 
     public function test_a_40_percent_lower_floor_on_last_season_puts_40_of_100_offers_below_minimum(): void
@@ -102,5 +108,26 @@ class SimulatorTest extends TestCase
 
         $this->assertSame('pass', $check['status']);
         $this->assertSame(5, $check['checked']);
+    }
+
+    public function test_every_season_in_the_settings_has_offers_in_the_dataset(): void
+    {
+        $check = $this->run_with([])[Invariants::COVERAGE];
+
+        $this->assertSame('pass', $check['status']);
+        $this->assertSame(3, $check['checked']);
+    }
+
+    public function test_a_settings_change_that_starts_on_a_later_day_shows_in_the_calendar(): void
+    {
+        config(['pricing.season_floor_percent' => ['FW25' => 100, 'SS26' => 100, 'FW26' => 100]]);
+        $simulator = new Simulator;
+
+        // Same calendar as the gate: the floor schedule records the day a value changes.
+        $output = $simulator->run(SampleDataset::load(SampleDataset::defaultPath()), '2026-12-20', 10);
+        $offer = $output['pricing']['offers']['HR-CJK-NVY-L'];
+
+        $this->assertSame([['from' => '2026-12-20', 'cents' => 7120]], $offer['floor_schedule']);
+        $this->assertSame(['from' => '2026-12-20', 'days' => 10], $output['calendar']);
     }
 }

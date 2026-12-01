@@ -15,7 +15,10 @@ use Illuminate\Support\Facades\DB;
  */
 class GateSimulate extends Command
 {
-    protected $signature = 'gate:simulate {--dataset= : Dataset path} {--out= : Where to write the JSON output}';
+    protected $signature = 'gate:simulate
+        {--dataset= : Dataset path}
+        {--from= : First day of the simulated calendar, YYYY-MM-DD (default: today, UTC)}
+        {--out= : Where to write the JSON output}';
 
     protected $description = 'Dry run of the business code on the fictional dataset (no network, no credentials)';
 
@@ -31,7 +34,15 @@ class GateSimulate extends Command
         Artisan::call('migrate', ['--force' => true]);
 
         $dataset = SampleDataset::load($this->option('dataset') ?: SampleDataset::defaultPath());
-        $json = json_encode((new Simulator)->run($dataset), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $from = $this->option('from') ?: null;
+        if ($from !== null && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            $this->error("--from must be a date, YYYY-MM-DD: {$from}");
+
+            return self::FAILURE;
+        }
+
+        $output = (new Simulator)->run($dataset, $from, Simulator::CALENDAR_DAYS, reloadConfigEachDay: true);
+        $json = json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         if ($out = $this->option('out')) {
             file_put_contents($out, $json);

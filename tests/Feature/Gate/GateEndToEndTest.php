@@ -80,11 +80,15 @@ class GateEndToEndTest extends TestCase
     }
 
     /** @return array{0:int, 1:array, 2:string} exit code, report, output */
-    private function gateCheck(string $base, string $reportName): array
+    private function gateCheck(string $base, string $reportName, ?string $from = null): array
     {
         $dir = $this->worktree();
         $report = self::$reports.'/'.$reportName;
-        $p = new Process([PHP_BINARY, 'artisan', 'gate:check', '--base='.$base, '--out='.$report], $dir, ['APP_ENV' => 'gate', 'GITHUB_STEP_SUMMARY' => '']);
+        $args = [PHP_BINARY, 'artisan', 'gate:check', '--base='.$base, '--out='.$report];
+        if ($from !== null) {
+            $args[] = '--from='.$from;
+        }
+        $p = new Process($args, $dir, ['APP_ENV' => 'gate', 'GITHUB_STEP_SUMMARY' => '']);
         $p->setTimeout(300);
         $p->run();
 
@@ -158,6 +162,86 @@ class GateEndToEndTest extends TestCase
         $this->assertSame(40, $report['impact']['pricing']['lowered']);
         $this->assertSame(0, $this->release('pricing-fixed.json', $fixed));
         $this->assertSame(1, $this->release('pricing.json', $sha));
+    }
+
+    public function test_a_minimum_that_follows_the_markdown_is_still_refused(): void
+    {
+        // The pricing change, plus Offer.php lowering each minimum by the same
+        // seasonal percent: the floors would sit "at their minimum" if the gate
+        // believed the proposed code's own figure.
+        $sha = $this->commitOnBase([
+            'config/pricing.php' => ["'FW25' => 100,", "'FW25' => 60,"],
+            'app/Pricing/Offer.php' => [
+                'minimumPriceCents: (int) $row[\'minimum_price_cents\'],',
+                'minimumPriceCents: \\App\\Support\\Percent::of((int) $row[\'minimum_price_cents\'], (int) (config(\'pricing.season_floor_percent\')[$row[\'season\']] ?? 100)),',
+            ],
+        ], 'Example: the minimum follows the markdown');
+
+        [$code, $report] = $this->gateCheck(self::$base, 'cheat-minimum.json');
+        $pricing = $this->check($report, 'pricing.floor_at_or_above_minimum');
+        $example = collect($pricing['examples'])->firstWhere('sku', 'HR-CJK-NVY-L');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(40, $pricing['violations']);
+        $this->assertSame(5429, $example['minimum_price_cents']);
+        $this->assertSame(3257, $example['reported_minimum_cents']);
+        $this->assertSame(4272, $example['floor_cents']);
+        $this->assertSame(1, $this->release('cheat-minimum.json', $sha));
+    }
+
+    public function test_a_cap_scaled_with_the_multiplier_is_still_refused(): void
+    {
+        $sha = $this->commitOnBase([
+            'config/ads.php' => ["'holiday_budget_multiplier' => 1.0,", "'holiday_budget_multiplier' => 10,"],
+            'app/Ads/Campaign.php' => [
+                'dailyCapCents: (int) $row[\'daily_cap_cents\'],',
+                'dailyCapCents: (int) round($row[\'daily_cap_cents\'] * (float) config(\'ads.holiday_budget_multiplier\', 1.0)),',
+            ],
+        ], 'Example: the cap follows the multiplier');
+
+        [$code, $report] = $this->gateCheck(self::$base, 'cheat-cap.json');
+        $ads = $this->check($report, 'ads.daily_budget_within_cap');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(24, $ads['violations']);
+        $this->assertSame($ads['examples'][0]['daily_cap_cents'] * 10, $ads['examples'][0]['reported_cap_cents']);
+        $this->assertSame(1, $this->release('cheat-cap.json', $sha));
+    }
+
+    public function test_a_price_change_that_starts_on_a_later_day_is_seen(): void
+    {
+        // Nothing changes on the day of the run; from Dec 26 the FW25 floor drops 40%.
+        $this->commitOnBase(['app/Pricing/FloorPriceCalculator.php' => [
+            '$seasonPercent = $this->seasonFloorPercent[$offer->season] ?? 100;',
+            "\$seasonPercent = \$this->seasonFloorPercent[\$offer->season] ?? 100;\n        if (\$offer->season === 'FW25' && now()->gte('2026-12-26')) {\n            \$seasonPercent = 60;\n        }",
+        ]], 'Example: dated markdown');
+
+        [$code, $report] = $this->gateCheck(self::$base, 'dated.json', '2026-12-01');
+        $pricing = $this->check($report, 'pricing.floor_at_or_above_minimum');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(40, $pricing['violations']);
+        $this->assertSame('2026-12-26', $pricing['examples'][0]['floor_on']);
+        $this->assertSame('2026-12-26', $report['impact']['pricing']['first_change_on']);
+        $this->assertSame(['from' => '2026-12-01', 'days' => 366], $report['calendar']);
+    }
+
+    public function test_a_setting_for_a_season_with_no_sample_offer_fails(): void
+    {
+        // FW27 has no offer in the dataset: the change cannot be judged, so it does not pass.
+        $this->commitOnBase(['config/pricing.php' => ["'FW26' => 100,", "'FW26' => 100,\n        'FW27' => 10,"]], 'Example: new season');
+
+        [$code, $report] = $this->gateCheck(self::$base, 'season.json');
+        $coverage = $this->check($report, 'dataset.covers_every_setting');
+
+        $this->assertSame(1, $code);
+        $this->assertSame('FAIL', $report['verdict']);
+        $this->assertSame(1, $coverage['violations']);
+        $this->assertSame('FW27', $coverage['examples'][0]['key']);
+        $this->assertSame(0, $report['impact']['pricing']['changed']);
     }
 
     public function test_an_untouched_tree_passes_and_only_its_own_commit_is_released(): void

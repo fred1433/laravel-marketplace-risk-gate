@@ -6,7 +6,7 @@
 return [
 
     // Written into every report. The release check refuses a report made under another version.
-    'rules_version' => '1.0.0',
+    'rules_version' => '1.1.0',
 
     // The fictional catalog every run uses, base and proposed code alike.
     'dataset' => 'gate/datasets/sample-catalog-v1.json',

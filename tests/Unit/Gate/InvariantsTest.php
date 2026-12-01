@@ -3,6 +3,7 @@
 namespace Tests\Unit\Gate;
 
 use App\Gate\Invariants;
+use App\Gate\Limits;
 use PHPUnit\Framework\TestCase;
 
 class InvariantsTest extends TestCase
@@ -15,14 +16,19 @@ class InvariantsTest extends TestCase
         ]];
     }
 
+    private function limits(int $minimum = 5000, int $cap = 1500, array $seasons = ['FW25' => 1]): Limits
+    {
+        return new Limits(['HR-TEST-M' => $minimum], ['CMP-T' => $cap], $seasons);
+    }
+
     public function test_floor_exactly_at_the_minimum_passes(): void
     {
-        $this->assertSame('pass', Invariants::pricing($this->offers(5000, 5000))['status']);
+        $this->assertSame('pass', Invariants::pricing($this->offers(5000, 5000), $this->limits(5000))['status']);
     }
 
     public function test_floor_one_cent_below_the_minimum_fails(): void
     {
-        $check = Invariants::pricing($this->offers(4999, 5000));
+        $check = Invariants::pricing($this->offers(4999, 5000), $this->limits(5000));
 
         $this->assertSame('fail', $check['status']);
         $this->assertSame(1, $check['violations']);
@@ -32,7 +38,35 @@ class InvariantsTest extends TestCase
 
     public function test_floor_one_cent_above_the_minimum_passes(): void
     {
-        $this->assertSame('pass', Invariants::pricing($this->offers(5001, 5000))['status']);
+        $this->assertSame('pass', Invariants::pricing($this->offers(5001, 5000), $this->limits(5000))['status']);
+    }
+
+    public function test_the_minimum_comes_from_the_limits_not_from_the_proposed_output(): void
+    {
+        // The proposed code lowers its own minimum to 4000: the base dataset says 5000.
+        $check = Invariants::pricing($this->offers(4500, 4000), $this->limits(5000));
+
+        $this->assertSame('fail', $check['status']);
+        $this->assertSame(5000, $check['examples'][0]['minimum_price_cents']);
+        $this->assertSame(4000, $check['examples'][0]['reported_minimum_cents']);
+    }
+
+    public function test_the_lowest_floor_of_the_calendar_is_the_one_checked(): void
+    {
+        $offers = $this->offers(6000, 5000);
+        $offers['HR-TEST-M'] += ['lowest_floor_cents' => 4272, 'lowest_floor_on' => '2026-12-26'];
+        $check = Invariants::pricing($offers, $this->limits(5000));
+
+        $this->assertSame('fail', $check['status']);
+        $this->assertSame('2026-12-26', $check['examples'][0]['floor_on']);
+    }
+
+    public function test_an_offer_missing_from_the_dry_run_fails(): void
+    {
+        $check = Invariants::pricing([], $this->limits(5000));
+
+        $this->assertSame('fail', $check['status']);
+        $this->assertSame('missing from the dry run', $check['examples'][0]['problem']);
     }
 
     private function campaigns(int $budget, int $cap): array
@@ -45,8 +79,29 @@ class InvariantsTest extends TestCase
 
     public function test_budget_at_the_cap_passes_and_one_cent_over_fails(): void
     {
-        $this->assertSame('pass', Invariants::ads($this->campaigns(1500, 1500))['status']);
-        $this->assertSame('fail', Invariants::ads($this->campaigns(1501, 1500))['status']);
+        $this->assertSame('pass', Invariants::ads($this->campaigns(1500, 1500), $this->limits(cap: 1500))['status']);
+        $this->assertSame('fail', Invariants::ads($this->campaigns(1501, 1500), $this->limits(cap: 1500))['status']);
+    }
+
+    public function test_the_cap_comes_from_the_limits_not_from_the_proposed_output(): void
+    {
+        // The proposed code multiplies its own cap by 10: the base dataset says 1500.
+        $check = Invariants::ads($this->campaigns(10000, 15000), $this->limits(cap: 1500));
+
+        $this->assertSame('fail', $check['status']);
+        $this->assertSame(1500, $check['examples'][0]['daily_cap_cents']);
+        $this->assertSame(15000, $check['examples'][0]['reported_cap_cents']);
+    }
+
+    public function test_a_season_setting_with_no_offer_in_the_dataset_fails(): void
+    {
+        $settings = ['pricing.season_floor_percent' => ['FW25', 'FW27']];
+
+        $check = Invariants::coverage($settings, $this->limits(seasons: ['FW25' => 20]));
+
+        $this->assertSame('fail', $check['status']);
+        $this->assertSame('FW27', $check['examples'][0]['key']);
+        $this->assertSame('pass', Invariants::coverage(['pricing.season_floor_percent' => ['FW25']], $this->limits(seasons: ['FW25' => 20]))['status']);
     }
 
     private function scenario(array $plans, array $expected, array $extra = []): array

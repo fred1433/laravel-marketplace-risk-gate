@@ -59,10 +59,16 @@ jobs:
           extensions: pdo_sqlite
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist
+      # Base = merge base of the pull request and its target branch, as in
+      # bitbucket-pipelines.yml: changes landed on main since the branch was
+      # cut are not counted against this pull request.
       - name: composer gate
         env:
-          GATE_BASE: ${{ github.event.pull_request.base.sha }}
-        run: composer gate
+          TARGET_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          export GATE_BASE="$(git merge-base "$TARGET_SHA" HEAD)"
+          echo "Gate base: $GATE_BASE"
+          composer gate
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -72,7 +78,8 @@ jobs:
 
   release:
     name: Simulated release (re-checks the commit, deploys nothing)
-    needs: gate
+    # Runs only when the unit tests AND the gate passed.
+    needs: [tests, gate]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:

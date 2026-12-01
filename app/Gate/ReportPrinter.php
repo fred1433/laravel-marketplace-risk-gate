@@ -30,7 +30,11 @@ final class ReportPrinter
         $short = fn (?string $sha) => $sha ? substr($sha, 0, 7) : 'n/a';
         $out = [];
         $out[] = 'Risk gate, rules '.($report['rules_version'] ?? 'n/a').', dataset '.($report['dataset']['id'] ?? 'n/a').' (sha256 '.substr($report['dataset']['sha256'] ?? '', 0, 12).')';
-        $out[] = 'Base '.$short($report['base_sha'] ?? null).', proposed '.$short($report['head_sha'] ?? null).($report['dirty'] ?? false ? ' plus uncommitted changes' : '');
+        $out[] = 'Base '.$short($report['base_sha'] ?? null).', proposed '.$short($report['head_sha'] ?? null).($report['dirty'] ?? false ? ' plus uncommitted changes' : '')
+            .(isset($report['calendar']) ? ', calendar '.$report['calendar']['from'].' + '.$report['calendar']['days'].' days' : '');
+        if (isset($report['limits_from'])) {
+            $out[] = 'Limits from '.$report['limits_from'];
+        }
         $out[] = 'Files changed: '.(($report['files_changed'] ?? []) === [] ? 'none' : implode(', ', $report['files_changed']));
         $out[] = 'Sensitive areas touched: '.(($report['sensitive_areas'] ?? []) === [] ? 'none' : implode(', ', $report['sensitive_areas']));
 
@@ -41,7 +45,7 @@ final class ReportPrinter
         foreach ($report['checks'] ?? [] as $check) {
             $out[] = sprintf('[%s] %s: %d of %d %s in violation', strtoupper($check['status']), $check['id'], $check['violations'], $check['checked'], $check['unit']);
             foreach (array_slice($check['examples'], 0, 3) as $example) {
-                $out[] = '       '.self::example($check['id'], $example);
+                $out[] = '       '.self::example($check['id'], $example, $report['calendar']['from'] ?? null);
             }
         }
 
@@ -49,9 +53,11 @@ final class ReportPrinter
             $p = $report['impact']['pricing'];
             $a = $report['impact']['ads'];
             $i = $report['impact']['inbound'];
-            $out[] = sprintf('Impact vs base: %d of %d floors changed (largest drop %s), %d of %d budgets changed (total daily %s to %s), %d of %d inbound scenarios changed',
-                $p['changed'], $p['compared'], self::basisPoints($p['largest_drop_bp']),
-                $a['changed'], $a['compared'], self::money($a['total_daily_before_cents']), self::money($a['total_daily_after_cents']),
+            $start = $report['calendar']['from'] ?? null;
+            $since = fn (?string $day) => $day !== null && $day !== $start ? ", from {$day}" : '';
+            $out[] = sprintf('Impact vs base: %d of %d floors changed (largest drop %s%s), %d of %d budgets changed (total daily %s to %s%s), %d of %d inbound scenarios changed',
+                $p['changed'], $p['compared'], self::basisPoints($p['largest_drop_bp']), $since($p['first_change_on'] ?? null),
+                $a['changed'], $a['compared'], self::money($a['total_daily_before_cents']), self::money($a['total_daily_after_cents']), $since($a['totals_on'] ?? null),
                 $i['changed'], $i['compared']);
         }
 
@@ -65,16 +71,31 @@ final class ReportPrinter
         return $out;
     }
 
-    private static function example(string $checkId, array $e): string
+    private static function example(string $checkId, array $e, ?string $start = null): string
     {
+        $since = fn (?string $day) => $day !== null && $day !== $start ? ' from '.$day : '';
+
+        if (isset($e['problem'])) {
+            return ($e['sku'] ?? $e['id'] ?? '?').': '.$e['problem'];
+        }
+
         return match ($checkId) {
-            Invariants::PRICING => sprintf('%s %s %s %s, %s: floor %s, minimum %s',
+            Invariants::PRICING => sprintf('%s %s %s %s, %s: floor %s%s, minimum %s%s',
                 $e['sku'], $e['style'], $e['color'], $e['size'], $e['marketplace'],
-                self::money($e['floor_cents'], $e['currency']), self::money($e['minimum_price_cents'], $e['currency'])),
-            Invariants::ADS => sprintf('%s %s, %s: daily budget %s, cap %s',
+                self::money($e['floor_cents'], $e['currency']),
+                $since($e['floor_on'] ?? null),
+                self::money($e['minimum_price_cents'], $e['currency']),
+                isset($e['reported_minimum_cents']) && $e['reported_minimum_cents'] !== $e['minimum_price_cents']
+                    ? ' (the proposed code reports '.self::money($e['reported_minimum_cents'], $e['currency']).')' : ''),
+            Invariants::ADS => sprintf('%s %s, %s: daily budget %s%s, cap %s%s',
                 $e['id'], $e['name'], $e['marketplace'],
-                self::money($e['daily_budget_cents'], $e['currency']), self::money($e['daily_cap_cents'], $e['currency'])),
+                self::money($e['daily_budget_cents'], $e['currency']),
+                $since($e['budget_on'] ?? null),
+                self::money($e['daily_cap_cents'], $e['currency']),
+                isset($e['reported_cap_cents']) && $e['reported_cap_cents'] !== $e['daily_cap_cents']
+                    ? ' (the proposed code reports '.self::money($e['reported_cap_cents'], $e['currency']).')' : ''),
             Invariants::INBOUND => $e['scenario'].': '.implode('; ', $e['problems']),
+            Invariants::COVERAGE => sprintf('%s has a setting for %s, and the dataset has no offer in it', $e['setting'], $e['key']),
             default => json_encode($e),
         };
     }

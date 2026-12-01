@@ -6,6 +6,7 @@ use App\Gate\ChangeClassifier;
 use App\Gate\Git;
 use App\Gate\Impact;
 use App\Gate\Invariants;
+use App\Gate\Limits;
 use App\Gate\ReleaseGuard;
 use App\Gate\ReportPrinter;
 use Illuminate\Console\Command;
@@ -20,14 +21,16 @@ use Throwable;
  * GitHub Actions and in bitbucket-pipelines.yml.
  *
  * It runs the base commit and the proposed code on the same fictional dataset
- * (the base commit's copy), compares what each would send, and checks the
- * business assertions on the proposed output. Exit code 0 only on PASS.
+ * (the base commit's copy) and the same calendar, compares what each would
+ * send, and checks the business assertions on the proposed output against
+ * limits read from the base commit's dataset file. Exit code 0 only on PASS.
  */
 class GateCheck extends Command
 {
     protected $signature = 'gate:check
         {--base= : Base commit or branch (default: $GATE_BASE, then origin/main)}
-        {--out= : Report path (default: storage/gate/report.json)}';
+        {--out= : Report path (default: storage/gate/report.json)}
+        {--from= : First day of the simulated calendar, YYYY-MM-DD (default: today, UTC)}';
 
     protected $description = 'Compare base and proposed code on the fictional dataset and check the business assertions';
 
@@ -35,6 +38,7 @@ class GateCheck extends Command
     {
         $out = $this->option('out') ?: storage_path('gate/report.json');
         $baseRef = $this->option('base') ?: (getenv('GATE_BASE') ?: 'origin/main');
+        $from = $this->option('from') ?: now('UTC')->toDateString();
         File::ensureDirectoryExists(dirname($out));
 
         // Written first: if the run is cut short, the report on disk says so.
@@ -44,7 +48,7 @@ class GateCheck extends Command
             'generated_at' => now()->toIso8601ZuluString(),
             'runner' => $this->runner(),
             'base_ref' => $baseRef,
-            'reproduce' => "GATE_BASE={$baseRef} php artisan gate:check",
+            'reproduce' => "GATE_BASE={$baseRef} php artisan gate:check --from={$from}",
         ];
         $this->write($out, $report);
 
@@ -52,6 +56,9 @@ class GateCheck extends Command
         $git = new Git(base_path());
 
         try {
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+                throw new RuntimeException("--from must be a date, YYYY-MM-DD: {$from}");
+            }
             $baseSha = $git->commit($baseRef);
             $headSha = $git->commit('HEAD');
             $files = $git->changedFiles($baseSha);
@@ -61,14 +68,20 @@ class GateCheck extends Command
             $this->copyVendor($worktree);
 
             $datasetPath = $worktree.'/'.$this->baseConfig($worktree)['dataset'];
-            $base = $this->simulate($worktree, $datasetPath, $worktree.'/gate-base.json');
-            $head = $this->simulate(base_path(), $datasetPath, $worktree.'/gate-head.json');
+            // Limits come from the base commit's dataset file, read here, not
+            // from anything the proposed code computes or reports.
+            $limits = Limits::fromDatasetFile($datasetPath);
+            $base = $this->simulate($worktree, $datasetPath, $from, $worktree.'/gate-base.json');
+            $head = $this->simulate(base_path(), $datasetPath, $from, $worktree.'/gate-head.json');
+            if (($head['calendar'] ?? null) !== ($base['calendar'] ?? null) || ($head['dataset'] ?? null) !== ($base['dataset'] ?? null)) {
+                throw new RuntimeException('The two dry runs did not use the same calendar and dataset.');
+            }
 
             $classifier = new ChangeClassifier(
                 (array) $this->baseConfig($worktree)['sensitive_areas'],
                 (array) $this->baseConfig($worktree)['protected_paths'],
             );
-            $checks = Invariants::evaluate($head);
+            $checks = Invariants::evaluate($head, $limits);
             $protected = $classifier->protectedChanges($files);
             $failed = array_filter($checks, fn ($c) => $c['status'] !== 'pass');
 
@@ -79,12 +92,14 @@ class GateCheck extends Command
                 'dirty' => $git->isDirty(),
                 'rules_version' => $base['rules_version'],
                 'dataset' => $base['dataset'],
+                'calendar' => $base['calendar'],
+                'limits_from' => 'the base commit\'s dataset file ('.$this->baseConfig($worktree)['dataset'].')',
                 'files_changed' => $files,
                 'sensitive_areas' => $classifier->sensitiveAreas($files),
                 'protected_changes' => $protected,
                 'checks' => $checks,
-                'impact' => Impact::between($base, $head, (int) $base['large_change_percent']),
-                'reproduce' => 'GATE_BASE='.substr($baseSha, 0, 12).' php artisan gate:check',
+                'impact' => Impact::between($base, $head, $limits, (int) $base['large_change_percent']),
+                'reproduce' => 'git checkout '.substr($headSha, 0, 12).' && GATE_BASE='.substr($baseSha, 0, 12).' php artisan gate:check --from='.$from,
                 'error' => null,
             ]);
         } catch (Throwable $e) {
@@ -119,10 +134,10 @@ class GateCheck extends Command
         return $cache[$worktree] ??= require $worktree.'/config/gate.php';
     }
 
-    private function simulate(string $cwd, string $dataset, string $out): array
+    private function simulate(string $cwd, string $dataset, string $from, string $out): array
     {
         $process = new Process(
-            [PHP_BINARY, 'artisan', 'gate:simulate', '--dataset='.$dataset, '--out='.$out],
+            [PHP_BINARY, 'artisan', 'gate:simulate', '--dataset='.$dataset, '--from='.$from, '--out='.$out],
             $cwd,
             [
                 'APP_ENV' => 'gate',

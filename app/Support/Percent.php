@@ -22,7 +22,7 @@ final class Percent
     }
 
     /**
-     * Change from $before to $after in basis points (-4000 means -40.00 %).
+     * Change from $before to $after in basis points (-4000 means -40.00%).
      */
     public static function changeInBasisPoints(int $before, int $after): int
     {

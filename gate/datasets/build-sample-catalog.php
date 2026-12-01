@@ -47,7 +47,7 @@ foreach ($styles as [$style, $code, $season, $list, $colors]) {
                 'marketplace' => $marketplaces[($c + $s) % 2],
                 'season' => $season,
                 'list_price_cents' => $listPrice,
-                // Demo minimum: between 50 % and 66 % of list. Not anyone's real rule.
+                // Demo minimum: between 50% and 66% of list. Not anyone's real rule.
                 'minimum_price_cents' => $percentOf($listPrice, $next(50, 66)),
             ];
         }
@@ -67,7 +67,7 @@ foreach ($styles as [$style]) {
             'name' => "{$style}, {$match}",
             'marketplace' => $marketplaces[$i % 2],
             'daily_budget_cents' => $budget,
-            // Demo cap: 150 % of the usual daily budget.
+            // Demo cap: 150% of the usual daily budget.
             'daily_cap_cents' => $percentOf($budget, 150),
         ];
     }

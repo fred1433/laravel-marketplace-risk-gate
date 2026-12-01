@@ -6,6 +6,10 @@
 # from merging, upgrade to Premium and select Prevent a merge with unresolved
 # merge checks." The tag pipeline below stops a release whatever the plan,
 # because the release step refuses a commit without a passing report for it.
+#
+# Base of the comparison, same rule as GitHub Actions: the merge base with the
+# destination branch on a pull request; on a release-* tag, the previous
+# release-* tag, or the tagged commit's parent for the very first release.
 
 image: php:8.4-cli
 
@@ -41,7 +45,8 @@ definitions:
           - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
           - composer install --no-interaction --no-progress --prefer-dist
           - git fetch origin "$BITBUCKET_PR_DESTINATION_BRANCH"
-          - export GATE_BASE=$(git merge-base HEAD "origin/$BITBUCKET_PR_DESTINATION_BRANCH")
+          - export GATE_BASE="$(git merge-base HEAD "origin/$BITBUCKET_PR_DESTINATION_BRANCH")"
+          - test -n "$GATE_BASE" && echo "Gate base: $GATE_BASE"
           - composer gate
           # Same step: a pull-request pipeline may build a merge of source and
           # destination, so the release check compares with what is checked out here.
@@ -55,7 +60,8 @@ definitions:
           - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
           - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
           - composer install --no-interaction --no-progress --prefer-dist
-          - export GATE_BASE=$(git describe --tags --abbrev=0 --match 'release-*' "$BITBUCKET_COMMIT^")
+          - export GATE_BASE="$(git describe --tags --abbrev=0 --match 'release-*' "$BITBUCKET_COMMIT^" 2>/dev/null || git rev-parse "$BITBUCKET_COMMIT^")"
+          - test -n "$GATE_BASE" && echo "Gate base: $GATE_BASE"
           - composer gate
         artifacts:
           - storage/gate/report.json

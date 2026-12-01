@@ -115,6 +115,37 @@ class InboundPlanSubmitterTest extends TestCase
         $this->assertSame(1, SimulatedInboundGateway::acceptedCount('need-3'));
     }
 
+    public function test_an_operation_left_in_sending_by_a_stopped_worker_is_reconciled_not_resent(): void
+    {
+        $this->need(1, 'HR-CJK-NVY-M', 48);
+        $this->need(3, 'HR-RCT-OAT-L', 96);
+        (new InboundOperationPlanner)->createForDate('2026-11-01');
+        $gateway = new SimulatedInboundGateway;
+
+        // need-3: the plan was accepted, then the worker died before writing it down.
+        // need-1: the worker died before the request left.
+        $gateway->createInboundPlan(new \App\Inbound\PlanRequest('need-3', 'HR-RCT-OAT-L', 96));
+        DB::table('inbound_operations')->update(['status' => InboundStatus::SENDING, 'updated_at' => now()->subMinutes(20)]);
+
+        $this->assertSame(['confirmed' => 1, 'released' => 1], (new InboundReconciler($gateway))->run());
+        $this->assertSame(InboundStatus::SENT, $this->operation('need-3')->status);
+        $this->assertSame(InboundStatus::PENDING, $this->operation('need-1')->status);
+
+        (new InboundPlanSubmitter($gateway))->submitPending('worker-a');
+        $this->assertSame(1, SimulatedInboundGateway::acceptedCount('need-3'));
+        $this->assertSame(1, SimulatedInboundGateway::acceptedCount('need-1'));
+    }
+
+    public function test_an_operation_in_sending_for_a_few_minutes_is_left_to_its_worker(): void
+    {
+        $this->need(3, 'HR-RCT-OAT-L', 96);
+        (new InboundOperationPlanner)->createForDate('2026-11-01');
+        DB::table('inbound_operations')->update(['status' => InboundStatus::SENDING, 'updated_at' => now()->subMinutes(2)]);
+
+        $this->assertSame(['confirmed' => 0, 'released' => 0], (new InboundReconciler(new SimulatedInboundGateway))->run());
+        $this->assertSame(InboundStatus::SENDING, $this->operation('need-3')->status);
+    }
+
     public function test_a_refusal_before_acceptance_goes_back_to_pending(): void
     {
         $this->need(3, 'HR-RCT-OAT-L', 96);
