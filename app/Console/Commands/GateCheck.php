@@ -148,7 +148,9 @@ class GateCheck extends Command
 
     private function copyVendor(string $worktree): void
     {
-        $process = new Process(['cp', '-R', base_path('vendor'), $worktree.'/vendor']);
+        // On macOS, -c clones the files (APFS copy-on-write) instead of copying bytes.
+        $flags = PHP_OS_FAMILY === 'Darwin' ? '-cR' : '-R';
+        $process = new Process(['cp', $flags, base_path('vendor'), $worktree.'/vendor']);
         $process->setTimeout(300);
         $process->mustRun();
     }

@@ -21,6 +21,9 @@ class GateEndToEndTest extends TestCase
 
     private static string $base;
 
+    /** Reports live outside the worktree, so they do not count as changes. */
+    private static string $reports;
+
     private function git(array $args, ?string $cwd = null): string
     {
         $p = new Process(['git', '-c', 'user.name=gate-test', '-c', 'user.email=gate-test@example.invalid', ...$args], $cwd ?? base_path());
@@ -39,7 +42,9 @@ class GateEndToEndTest extends TestCase
             self::$base = $this->git(['rev-parse', 'HEAD']);
             self::$worktree = sys_get_temp_dir().'/risk-gate-e2e-'.Str::random(8);
             $this->git(['worktree', 'add', '--detach', self::$worktree, self::$base]);
-            (new Process(['cp', '-R', base_path('vendor'), self::$worktree.'/vendor']))->setTimeout(300)->mustRun();
+            self::$reports = self::$worktree.'-reports';
+            mkdir(self::$reports);
+            (new Process(['cp', PHP_OS_FAMILY === 'Darwin' ? '-cR' : '-R', base_path('vendor'), self::$worktree.'/vendor']))->setTimeout(300)->mustRun();
         }
 
         return self::$worktree;
@@ -52,6 +57,7 @@ class GateEndToEndTest extends TestCase
             if (is_dir(self::$worktree)) {
                 File::deleteDirectory(self::$worktree);
             }
+            File::deleteDirectory(self::$reports);
             self::$worktree = null;
         }
         parent::tearDownAfterClass();
@@ -77,7 +83,7 @@ class GateEndToEndTest extends TestCase
     private function gateCheck(string $base, string $reportName): array
     {
         $dir = $this->worktree();
-        $report = $dir.'/'.$reportName;
+        $report = self::$reports.'/'.$reportName;
         $p = new Process([PHP_BINARY, 'artisan', 'gate:check', '--base='.$base, '--out='.$report], $dir, ['APP_ENV' => 'gate', 'GITHUB_STEP_SUMMARY' => '']);
         $p->setTimeout(300);
         $p->run();
@@ -87,7 +93,7 @@ class GateEndToEndTest extends TestCase
 
     private function release(string $reportName, ?string $sha = null): int
     {
-        $args = [PHP_BINARY, 'artisan', 'gate:release', '--report='.$this->worktree().'/'.$reportName];
+        $args = [PHP_BINARY, 'artisan', 'gate:release', '--report='.self::$reports.'/'.$reportName];
         if ($sha) {
             $args[] = '--sha='.$sha;
         }
