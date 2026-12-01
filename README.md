@@ -104,7 +104,9 @@ php artisan gate:simulate                  # the dry run alone, as JSON
 php artisan serve                          # then open /offers
 ```
 
-The end-to-end tests need a git checkout with at least one commit.
+The end-to-end tests (`--group=end-to-end`) need a git checkout with at least
+one commit, and take the checked-out commit as their healthy base: CI runs them
+on `main`. On a pull request, the gate job runs the same commands on the real change.
 
 ## What is simulated
 

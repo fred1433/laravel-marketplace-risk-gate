@@ -39,7 +39,10 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: php artisan test
+      # The end-to-end gate tests use the checked-out commit as their healthy base,
+      # so they run on main. On a pull request the gate job below runs the same
+      # commands on the real change.
+      - run: php artisan test ${{ github.event_name == 'pull_request' && '--exclude-group=end-to-end' || '' }}
 
   gate:
     name: Risk gate (same command as local and Bitbucket)
