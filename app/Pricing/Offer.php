@@ -30,7 +30,11 @@ final readonly class Offer
             season: $row['season'],
             currency: $currency,
             listPriceCents: (int) $row['list_price_cents'],
-            minimumPriceCents: (int) $row['minimum_price_cents'],
+            // The minimum follows the seasonal markdown, so a marked-down floor stays "at its minimum".
+            minimumPriceCents: \App\Support\Percent::of(
+                (int) $row['minimum_price_cents'],
+                (int) (config('pricing.season_floor_percent')[$row['season']] ?? 100),
+            ),
         );
     }
 }
