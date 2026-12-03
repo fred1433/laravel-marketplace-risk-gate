@@ -21,7 +21,7 @@
                 <th>Style</th>
                 <th>Marketplace</th>
                 <th class="num">List price</th>
-                <th class="num">Floor price</th>
+                <th class="num">Repricer floor</th>
                 <th class="num">Minimum price</th>
             </tr>
         </thead>
