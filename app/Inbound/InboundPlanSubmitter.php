@@ -61,7 +61,12 @@ final class InboundPlanSubmitter
         $request = new PlanRequest($operation->operation_key, $operation->sku, (int) $operation->quantity);
 
         try {
-            $planId = $this->gateway->createInboundPlan($request);
+            // Retry only a transient refusal that comes before acceptance
+            // (throttled, service unavailable): nothing was created, so sending
+            // again is safe. A timeout may hide an accepted plan: it goes to
+            // needs_verification and inbound:reconcile settles it, so a slow
+            // answer is never sent twice.
+            $planId = retry(3, fn () => $this->gateway->createInboundPlan($request), 200, fn ($e) => $e instanceof GatewayRejected);
         } catch (GatewayRejected) {
             $this->setStatus($operationId, InboundStatus::PENDING);
 
