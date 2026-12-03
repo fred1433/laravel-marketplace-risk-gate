@@ -29,6 +29,18 @@ class FloorPriceCalculatorTest extends TestCase
         $this->assertSame(7120, $calculator->floorFor($this->offer(season: 'SS26')));
     }
 
+    public function test_a_deep_seasonal_markdown_stops_at_the_minimum_price(): void
+    {
+        $calculator = new FloorPriceCalculator(80, ['FW25' => 60]);
+
+        // 80% of 89.00 is 71.20; 60% of that is 42.72, under the 50.00 minimum.
+        $this->assertSame(5000, $calculator->floorFor($this->offer(minimum: 5000)));
+        // Above the minimum, the markdown applies in full.
+        $this->assertSame(4272, $calculator->floorFor($this->offer(minimum: 4000)));
+        $this->assertSame(4272, $calculator->floorFor($this->offer(minimum: 4272)));
+        $this->assertSame(4273, $calculator->floorFor($this->offer(minimum: 4273)));
+    }
+
     public function test_percent_rounds_half_up_to_the_cent(): void
     {
         $this->assertSame(1, Percent::of(1, 50));

@@ -9,7 +9,7 @@ return [
 
     // Seasonal adjustment of that floor, in percent (100 = no change).
     'season_floor_percent' => [
-        'FW25' => 100,
+        'FW25' => 60,
         'SS26' => 100,
         'FW26' => 100,
     ],

@@ -31,6 +31,7 @@ final class FloorPriceCalculator
         $floor = Percent::of($offer->listPriceCents, $this->floorPercentOfList);
         $seasonPercent = $this->seasonFloorPercent[$offer->season] ?? 100;
 
-        return Percent::of($floor, $seasonPercent);
+        // A seasonal markdown can go deep, never under the offer's minimum price.
+        return max(Percent::of($floor, $seasonPercent), $offer->minimumPriceCents);
     }
 }
